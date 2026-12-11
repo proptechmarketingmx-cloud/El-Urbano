@@ -1,8 +1,12 @@
+# Reglas 
 
+- si una tarea se encuentra marcada [✅] es una tarea finalizada, si una tarea se encuentra [ ] es una tarea pendiente.
+- Cada tarea tiene sus problemas y obstaculos.
+- al finalizar una tarea registra los avances, cambio o problemas en logs.md .
 
-[ ✅ ] : Tarea finalizada
-[  ]   : Tarea pendiente
+---
 
+# tareas
 
 [] ¿Cómo rastrear un camión de pasajeros en tiempo real?
 
