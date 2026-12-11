@@ -18,7 +18,7 @@ Ejecutar git pull --rebase origin main.
 Revisar si la tarea ya está [✅]. Si otro agente la cerró mientras trabajabas, registrar tu resultado con tipo ERROR y el motivo "duplicado", sin cambiar la casilla.
 Añadir una entrada RESULTADO_FINAL al final de docs/logs.md, o ERROR si no se pudo resolver.
 Si la tarea quedó resuelta, cambiar su casilla de - [ ] a - [✅] en docs/list.md.
-Regla ÉPICA: Si la tarea que acabas de cerrar era la última subtarea pendiente de una tarea ÉPICA (ej. T000), debes añadir también un RESULTADO_FINAL para la tarea ÉPICA con el mensaje "ÉPICA cerrada por completitud de subtareas" y marcar su casilla como [✅] en docs/list.md.
+Regla ÉPICA: Si la tarea que acabas de cerrar era la última subtarea pendiente de una tarea ÉPICA (ej. T000), debes añadir también un RESULTADO_FINAL para la tarea ÉPICA con el mensaje "Todas las subtareas completadas" y marcar su casilla como [✅] en docs/list.md.
 Ejecutar git add docs/logs.md docs/list.md.
 Hacer commit con el mensaje [agent_id] #T001 RESULTADO_FINAL, o [agent_id] #T001 ERROR.
 Ejecutar git push origin main. Si es rechazado, aplicar el Procedimiento de reintento. No hay que volver a procesar la tarea.
@@ -39,7 +39,7 @@ El resultado completo de la tarea va dentro de su entrada RESULTADO_FINAL, debaj
 Para sugerir una tarea nueva, usar una entrada de tipo PROPUESTA con ID T---. Una persona decide si se agrega a docs/list.md.
 Separar cada entrada con una línea ---.
 Plantilla de registro
-agent_id: [agente-[rol]-[numero]] (Ejemplo estricto: agente-planificador-01, agente-analista-02, agente-validador-03). No se permiten formatos libres.
+agent_id: [agente-[rol]-[numero]] (Ejemplo estricto: agente-planificador-01)
 timestamp: [YYYY-MM-DD HH:MM:SS UTC] (Ejemplo: 2026-12-12 15:30:00 UTC)
 tarea: [T001]
 tipo: [ACK | RESULTADO_FINAL | ERROR | PROPUESTA]
