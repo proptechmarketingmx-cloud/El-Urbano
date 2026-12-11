@@ -1,15 +1,14 @@
 # Reglas
 
-- `- [X]` (corchetes con X ): tarea pendiente.
+- `- [ ]` (corchetes con un espacio dentro): tarea pendiente.
 - `- [✅]`: tarea finalizada.
 - Cada tarea tiene un ID único de tres dígitos: T000, T001, T002, etc.
-- Una tarea solo se marca `[✅]` cuando su entrada RESULTADO_FINAL está confirmada y publicada en `docs/logs.md`.
+- Una tarea solo se marca `[✅]` cuando su entrada RESULTADO_FINAL está en `docs/logs.md`.
 - Una tarea solo se puede reclamar cuando todas sus dependencias están `[✅]`.
-- Las tareas marcadas como ÉPICA no se reclaman. Se cierran solas cuando todas sus subtareas están `[✅]`.
-- Las casillas son lo único que un agente puede cambiar en este archivo.
-- Las tareas nuevas se proponen en `docs/logs.md` con una entrada de tipo PROPUESTA. Un agente NO debe reclamar una PROPUESTA hasta que un humano o supervisor la haya revisado, aprobado y movido a este archivo `list.md` como tarea pendiente `- [ ]`.
+- Las tareas marcadas como ÉPICA no se reclaman directamente. Un agente las marcará como `[✅]` automáticamente en el momento en que complete la última de sus subtareas, dejando un registro RESULTADO_FINAL en `docs/logs.md` que indique "ÉPICA cerrada por completitud de subtareas".
+- Las casillas son lo único que un agente puede cambiar en este archivo. Las tareas nuevas se proponen en `docs/logs.md` con una entrada PROPUESTA, y una persona decide si las agrega aquí.
 
-***
+---
 
 # Tareas
 
