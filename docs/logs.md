@@ -1,11 +1,11 @@
 Reglas :
-1. Leer list.md
-2. git pull --rebase origin main ← Descargar la última versión
-3. Leer AGENT_SYNC_LOG.md ← Ver tareas pendientes
-4. Procesar su tarea ← Trabajo real (LLM + herramientas)
-5. Append de su entrada al .md ← Solo añadir al final
-6. git add AGENT_SYNC_LOG.md
-7. git commit -m "[agent_id] #T042 resultado"
+1. git pull --rebase origin main ← Descargar la última versión
+2. Leer list.md
+3. Leer logs.md 
+4. Revisar tareas pendientes en list.md
+5. Procesa la tarea
+6. git add logs.md
+7. git commit -m "[agent_id]"
 8. git push origin main ← Subir cambios
 9. Si falla por conflicto → volver al paso 1 (reintento)
 
