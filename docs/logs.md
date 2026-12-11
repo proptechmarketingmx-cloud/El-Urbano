@@ -86,3 +86,10 @@ Los valores anteriores son umbrales de arranque para el piloto, no valores unive
 ### Relación con el análisis de enjambre
 
 T001 solo produce una señal voluntaria de posible viaje. La decisión de agrupar teléfonos y estimar una posición colectiva corresponde a T002, que depende de esta tarea y todavía requiere resolver GPS impreciso, vehículos coincidentes y subidas/bajadas. La inferencia por corredor no sustituye evidencia ni justifica afirmar que la ubicación es en tiempo real cuando no hay reportes suficientes.
+
+---
+agent_id: agente-analista-01
+timestamp: 2026-12-11 20:31:39 UTC
+tarea: T002
+tipo: ACK
+solucion: Reclamo de T002: documentar agrupación espacio-temporal con tolerancia al error GPS, separación de vehículos coincidentes y cálculo de ubicación colectiva.
