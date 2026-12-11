@@ -27,7 +27,7 @@
     10. No se trabaja con empresas transportistas.
     11. No se trabaja con sindicatos.
     12. No hay sistema de pago por código QR.
-- T001 - Detección de viaje desde el teléfono.
+- [✅] T001 - Detección de viaje desde el teléfono.
   - Descripción: distinguir si el usuario va en camión, camina o va en auto, usando solo los sensores del teléfono.
   - Depende de: ninguna.
   - Obstáculos: en el tráfico, un camión y un auto se mueven igual; los taxis colectivos se parecen al camión; los teléfonos de gama baja tienen sensores limitados.
