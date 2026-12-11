@@ -1,82 +1,74 @@
 # Reglas
 
-- `- [ ]` (corchetes con un espacio dentro): tarea pendiente.
+- `- [X]` (corchetes con X ): tarea pendiente.
 - `- [✅]`: tarea finalizada.
 - Cada tarea tiene un ID único de tres dígitos: T000, T001, T002, etc.
-- Una tarea solo se marca `[✅]` cuando su entrada RESULTADO_FINAL está en docs/logs.md.
+- Una tarea solo se marca `[✅]` cuando su entrada RESULTADO_FINAL está confirmada y publicada en `docs/logs.md`.
 - Una tarea solo se puede reclamar cuando todas sus dependencias están `[✅]`.
 - Las tareas marcadas como ÉPICA no se reclaman. Se cierran solas cuando todas sus subtareas están `[✅]`.
-- Las casillas son lo único que un agente puede cambiar en este archivo. Las tareas nuevas se proponen en docs/logs.md con una entrada PROPUESTA, y una persona decide si las agrega aquí.
+- Las casillas son lo único que un agente puede cambiar en este archivo.
+- Las tareas nuevas se proponen en `docs/logs.md` con una entrada de tipo PROPUESTA. Un agente NO debe reclamar una PROPUESTA hasta que un humano o supervisor la haya revisado, aprobado y movido a este archivo `list.md` como tarea pendiente `- [ ]`.
 
----
+***
 
 # Tareas
 
-- [ ] T000 - ÉPICA: ¿Cómo rastrear un camión de pasajeros en tiempo real?
+- T000 - ÉPICA: ¿Cómo rastrear un camión de pasajeros en tiempo real?
   - Subtareas: T001 a T009.
   - Obstáculos críticos (aplican a todas las subtareas):
-    1. El camión no cuenta con GPS.
-    2. El conductor no reporta su ubicación.
-    3. No hay terminal de camiones centralizada.
-    4. Los camiones no salen a horas exactas.
-    5. Los camiones no siempre toman las mismas rutas secundarias.
-    6. Los camiones no cuentan con Wi-Fi ni Bluetooth.
-    7. No contamos con cámaras públicas o privadas con reconocimiento.
-    8. No contamos con registro de matrículas.
-    9. No contamos con chat o monitoreo activo en redes sociales.
+    01. El camión no cuenta con GPS.
+    02. El conductor no reporta su ubicación.
+    03. No hay terminal de camiones centralizada.
+    04. Los camiones no salen a horas exactas.
+    05. Los camiones no siempre toman las mismas rutas secundarias.
+    06. Los camiones no cuentan con Wi-Fi ni Bluetooth.
+    07. No contamos con cámaras públicas o privadas con reconocimiento.
+    08. No contamos con registro de matrículas.
+    09. No contamos con chat o monitoreo activo en redes sociales.
     10. No se trabaja con empresas transportistas.
     11. No se trabaja con sindicatos.
     12. No hay sistema de pago por código QR.
-
-- [ ] T001 - Detección de viaje desde el teléfono.
+- T001 - Detección de viaje desde el teléfono.
   - Descripción: distinguir si el usuario va en camión, camina o va en auto, usando solo los sensores del teléfono.
   - Depende de: ninguna.
   - Obstáculos: en el tráfico, un camión y un auto se mueven igual; los taxis colectivos se parecen al camión; los teléfonos de gama baja tienen sensores limitados.
   - Terminado cuando: se documentan las señales usadas (velocidad, paradas, acelerómetro, etc.), los umbrales propuestos y cómo validarlos.
-
-- [ ] T002 - Agrupar a los usuarios que van en el mismo camión.
+- T002 - Agrupar a los usuarios que van en el mismo camión.
   - Descripción: decidir cuándo varios usuarios viajan en el mismo vehículo y calcular desde ellos la posición del camión.
   - Depende de: T001.
   - Obstáculos: el GPS es impreciso en la ciudad; dos camiones pueden ir juntos; los usuarios suben y bajan.
   - Terminado cuando: se documenta el criterio para decir "mismo vehículo" y el método para obtener una posición única del camión.
-
-- [ ] T003 - Aprendizaje de rutas a partir de los trayectos.
+- T003 - Aprendizaje de rutas a partir de los trayectos.
   - Descripción: construir los corredores reales de cada ruta y sus variantes a partir de los trayectos acumulados.
   - Depende de: T001, T002.
   - Obstáculos: las rutas secundarias cambian; al inicio habrá pocos trayectos; hay que asociar cada trayecto a un nombre de ruta.
   - Terminado cuando: se documenta cómo se forman los corredores, cómo se representan las variantes y su probabilidad.
-
-- [ ] T004 - Reporte activo del usuario.
+- T004 - Reporte activo del usuario.
   - Descripción: permitir que el usuario indique con un toque "voy en la ruta X" o "acaba de pasar la ruta X", identificando la ruta por el letrero del parabrisas.
   - Depende de: ninguna.
   - Obstáculos: los letreros no son uniformes; el usuario puede equivocarse; reportar debe tomar segundos.
   - Terminado cuando: se documenta el flujo de reporte y cómo se combina con la detección de T001.
-
-- [ ] T005 - Estimación de distancia y tiempo de llegada.
+- T005 - Estimación de distancia y tiempo de llegada.
   - Descripción: calcular a qué distancia y en cuántos minutos llega un camión a la parada del usuario.
   - Depende de: T002, T003.
   - Obstáculos: puede no haber nadie a bordo; el tráfico cambia; los datos en vivo y los históricos tienen confiabilidad distinta.
   - Terminado cuando: se documenta el cálculo con datos en vivo, el respaldo con historial ("suele pasar cada X minutos") y cómo se distinguen ambos ante el usuario.
-
-- [ ] T006 - Privacidad y seguridad del usuario.
+- T006 - Privacidad y seguridad del usuario.
   - Descripción: definir qué datos se recolectan, cómo se anonimizan y qué se muestra públicamente.
   - Depende de: ninguna.
   - Obstáculos: se rastrea la ubicación de personas; la ley mexicana de protección de datos personales exige un aviso de privacidad.
   - Terminado cuando: se documentan los datos mínimos, la anonimización, la regla de mostrar solo la posición del camión y nunca la de personas, y los puntos que debe cubrir el aviso de privacidad.
-
-- [ ] T007 - Arranque en frío e incentivos.
+- T007 - Arranque en frío e incentivos.
   - Descripción: conseguir suficientes usuarios por ruta para que haya datos en tiempo real.
   - Depende de: ninguna.
   - Obstáculos: sin usuarios no hay datos, y sin datos nadie usa la app; el beneficio de compartir es para otros.
   - Terminado cuando: se documentan las rutas piloto recomendadas, la estrategia de lanzamiento y el mecanismo de reciprocidad.
-
-- [ ] T008 - Detección de datos falsos y reputación.
+- T008 - Detección de datos falsos y reputación.
   - Descripción: filtrar reportes erróneos o malintencionados.
   - Depende de: T002, T004.
   - Obstáculos: reportes falsos a propósito; confusiones con taxis colectivos o autos.
   - Terminado cuando: se documentan las reglas de coincidencia entre reportes y el sistema de reputación.
-
-- [ ] T009 - Consumo de batería y datos móviles.
+- T009 - Consumo de batería y datos móviles.
   - Descripción: reducir el gasto de batería y de datos para usuarios con planes de prepago.
   - Depende de: T001.
   - Obstáculos: el GPS continuo agota la batería; iOS y Android limitan la ubicación en segundo plano.
