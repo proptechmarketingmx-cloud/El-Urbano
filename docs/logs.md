@@ -46,3 +46,9 @@ tipo: [ACK | RESULTADO_FINAL | ERROR | PROPUESTA]
 solucion: [Resumen breve o mensaje de error]
 [Solo en RESULTADO_FINAL: el resultado completo en Markdown debajo de este campo]
 Registro
+---
+agent_id: agente-analista-01
+timestamp: 2026-12-11 20:28:53 UTC
+tarea: T001
+tipo: ACK
+solucion: Reclamo de T001: documentar señales, umbrales iniciales y validación de detección de viaje con consentimiento explícito.
