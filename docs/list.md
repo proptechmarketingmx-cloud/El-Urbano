@@ -32,7 +32,7 @@
   - Depende de: ninguna.
   - Obstáculos: en el tráfico, un camión y un auto se mueven igual; los taxis colectivos se parecen al camión; los teléfonos de gama baja tienen sensores limitados.
   - Terminado cuando: se documentan las señales usadas (velocidad, paradas, acelerómetro, etc.), los umbrales propuestos y cómo validarlos.
-- T002 - Agrupar a los usuarios que van en el mismo camión.
+- [✅] T002 - Agrupar a los usuarios que van en el mismo camión.
   - Descripción: decidir cuándo varios usuarios viajan en el mismo vehículo y calcular desde ellos la posición del camión.
   - Depende de: T001.
   - Obstáculos: el GPS es impreciso en la ciudad; dos camiones pueden ir juntos; los usuarios suben y bajan.

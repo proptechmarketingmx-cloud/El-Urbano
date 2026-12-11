@@ -93,3 +93,36 @@ timestamp: 2026-12-11 20:31:39 UTC
 tarea: T002
 tipo: ACK
 solucion: Reclamo de T002: documentar agrupación espacio-temporal con tolerancia al error GPS, separación de vehículos coincidentes y cálculo de ubicación colectiva.
+
+---
+agent_id: agente-analista-01
+timestamp: 2026-12-11 20:32:15 UTC
+tarea: T002
+tipo: RESULTADO_FINAL
+solucion: Criterio inicial de agrupación espacio-temporal y cálculo robusto de una posición colectiva, con límites explícitos para GPS impreciso, reportes escasos y vehículos que circulan juntos.
+
+### Datos de entrada y ventanas
+
+- Solo participan sesiones que T001 marcó como posible viaje y que el usuario aceptó compartir. Usar un identificador aleatorio de sesión/recorrido, no un hash persistente del dispositivo. Un ping contiene como mínimo posición, hora, precisión horizontal, velocidad y rumbo si están disponibles.
+- Mantener una ventana de hasta 60 segundos para comparar secuencias y coherencia de movimiento. Para calcular la ubicación en vivo, exigir pings recientes de no más de 30 segundos; un dato más viejo puede apoyar la continuidad del grupo, pero no cuenta como posición actual. Rechazar marcas de tiempo inválidas o futuras.
+- Umbrales iniciales para el piloto: no usar una posición con precisión horizontal peor que 50 m para formar el centro del grupo. Para comparar dos teléfonos, la distancia máxima será `max(30 m, min(80 m, precisión_A + precisión_B))`. El límite de 80 m evita que una precisión declarada muy mala una vehículos distintos.
+
+### Criterio de mismo grupo
+
+1. Debe haber al menos dos sesiones independientes, con pings actuales, compatibles con el posible viaje. La cercanía por sí sola no basta.
+2. Si los teléfonos se desplazan a más de 8 km/h y el rumbo está disponible, pedir una diferencia de rumbo de hasta 30 grados y diferencia de velocidad de hasta `max(10 km/h, 35% de la velocidad mayor)`. No aplicar el filtro de rumbo cuando el vehículo está detenido o el rumbo es inestable.
+3. La compatibilidad espacial y de movimiento debe repetirse en dos ventanas consecutivas de aproximadamente 10 segundos. Así se reduce la unión por un único salto GPS. Estos valores son de partida y deben ajustarse con trayectos etiquetados de Coatzacoalcos.
+4. Evitar formar grupos por componentes conectados sin límite: eso puede encadenar dos vehículos a través de un teléfono intermedio. Exigir que los miembros queden dentro del radio permitido respecto al representante robusto del grupo, además de tener al menos una pareja compatible.
+5. Asociar el grupo entre ciclos por continuidad de posición, velocidad y rumbo; asignarle un identificador efímero. Si dos grupos se acercan y no hay evidencia para saber si son un solo camión o dos camiones en convoy, conservar el estado como ambiguo en vez de fusionarlos o afirmar dos identidades. Una etiqueta elegida voluntariamente puede ayudar a distinguirlos, pero no prueba por sí sola la identidad física.
+
+### Posición colectiva y estado
+
+- Calcular el **medoide ponderado** de los pings actuales que pasaron los filtros: elegir una ubicación observada que minimice la suma de distancias a las demás, ponderada por la precisión GPS. Es más resistente a un salto atípico que el promedio directo de latitudes y longitudes.
+- Guardar junto a esa ubicación la hora del último ping, cantidad de sesiones contribuyentes, mediana de precisión horizontal, dispersión espacial y duración de coherencia. Usar estos factores como componentes de calidad; no convertirlos en un porcentaje de certeza sin calibrarlo contra datos reales.
+- Estado sugerido: `live` solo con al menos dos sesiones actuales y compatibles; `stale` si los pings actuales dejan de cumplir el límite de 30 segundos; `ambiguous` si no puede separarse un convoy. Para publicación pública, preferir un mínimo inicial de tres sesiones independientes y mostrar únicamente el agregado, no los puntos, identidades ni trayectorias individuales. El umbral y la retención final deben validarse en T006.
+- Cuando alguien se baja o deja de reportar, quitar su ping al expirar. Si se detiene mientras el resto sigue avanzando, marcarlo como separado solo tras dos observaciones consecutivas incompatibles; una frenada de tráfico no debe expulsar al pasajero.
+- Si no quedan suficientes reportes, dejar de mostrar la posición como en vivo. No interpolar el movimiento por rumbo/velocidad ni por un corredor supuesto sin una geometría de ruta validada en T003; cualquier estimación futura debe distinguirse visualmente de la última posición observada.
+
+### Lo que el enjambre no puede inferir
+
+Dos grupos de pasajeros en autos distintos que avanzan juntos pueden ser indistinguibles de dos grupos en autobuses, y dos autobuses en convoy pueden parecer un solo grupo. Sin GPS del vehículo, etiqueta confiable, reporte activo adicional o separación observable de sus trayectorias, no existe criterio de sensores que resuelva siempre esa identidad. En esos casos se debe degradar la confianza, mostrar “grupo ambiguo” o no publicar una posición, nunca presentar una certeza de 95% ni una ruta inferida como observación en tiempo real.
