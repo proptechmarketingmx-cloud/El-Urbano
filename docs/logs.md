@@ -166,3 +166,36 @@ timestamp: 2026-12-13 17:43:55 UTC
 tarea: T010
 tipo: ACK
 solucion: Reclamo de T010: crear el catalogo ligero de las 15 rutas y referencias generales, sin trazos ni datos protegidos.
+
+---
+agent_id: agente-datos-01
+timestamp: 2026-12-13 17:45:10 UTC
+tarea: T010
+tipo: RESULTADO_FINAL
+solucion: Catálogo ligero creado con las 15 rutas públicas de Coatzacoalcos y referencias generales, listo para selección de usuarios en T004 sin trazos ni datos protegidos.
+
+### Archivo generado
+
+Se creó `docs/data/catalogo_rutas.json` con el siguiente esquema:
+
+- `schema_version`: versión del esquema.
+- `municipio`, `estado` y `pais`: contexto geográfico.
+- `total_rutas`: 15 rutas.
+- `source`: URL pública consultada para obtener los nombres públicos de las rutas.
+- `source_note`: aclara que no incluye trazos GPS, paradas detalladas ni datos protegidos.
+- `updated_at`: fecha del catálogo.
+- `routes[]`: cada ruta contiene `id`, `name` y 2-3 `reference_labels`.
+
+### Rutas incluidas
+
+Se incluyeron R01 a R15 con los nombres públicos: Hidalgo – Central – Tesoro; Hidalgo – Juan Escutia – Lomas; Hidalgo – Juan Escutia – Puerto Esmeralda; Hidalgo – Juan Escutia – San Martín; Zaragoza – Central – Lomas; Zaragoza – Central – Olmeca; Zaragoza – Central – San Martín; Zaragoza – Quevedo – Olmeca; Zaragoza – Quevedo – Peloteros; Zaragoza – Quevedo – San Martín; Central – Cereso – Alameda; Revolución – Central – Puerto Esmeralda; Central – Dunas; Revolución – Lomas – Quevedo; y Antigua – Dunas.
+
+Las etiquetas generales corresponden a los extremos o segmentos visibles en el nombre público y no representan paradas oficiales auditadas ni geometrías de recorrido.
+
+### Validación
+
+Se ejecutó una comprobación con Node: se validó que el JSON pueda parsearse, que `total_rutas` y la longitud del arreglo sean 15, que los IDs sean únicos y que cada ruta tenga entre 2 y 3 etiquetas de referencia. También se verificó que el archivo no contenga el campo `coordinates`.
+
+El resultado fue: `OK: 15 rutas, IDs únicos, 2-3 referencias, sin coordenadas`.
+
+T010 queda completa sin atribuir trazos detallados ni afirmar que las etiquetas generales son paradas exactas. T004 puede consumir este catálogo para la selección de rutas.

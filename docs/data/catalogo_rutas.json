@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "municipio": "Coatzacoalcos",
+  "estado": "Veracruz",
+  "pais": "México",
+  "total_rutas": 15,
+  "source": "https://microrutas-coatzacoalcos.web.app/",
+  "source_note": "Nombres públicos consultados para catalogar referencias generales. Este archivo no contiene trazos GPS, paradas detalladas ni datos protegidos de terceros.",
+  "updated_at": "2026-12-13",
+  "routes": [
+    {
+      "id": "R01",
+      "name": "Hidalgo – Central – Tesoro",
+      "reference_labels": ["Hidalgo", "Central", "Tesoro"]
+    },
+    {
+      "id": "R02",
+      "name": "Hidalgo – Juan Escutia – Lomas",
+      "reference_labels": ["Hidalgo", "Juan Escutia", "Lomas"]
+    },
+    {
+      "id": "R03",
+      "name": "Hidalgo – Juan Escutia – Puerto Esmeralda",
+      "reference_labels": ["Hidalgo", "Juan Escutia", "Puerto Esmeralda"]
+    },
+    {
+      "id": "R04",
+      "name": "Hidalgo – Juan Escutia – San Martín",
+      "reference_labels": ["Hidalgo", "Juan Escutia", "San Martín"]
+    },
+    {
+      "id": "R05",
+      "name": "Zaragoza – Central – Lomas",
+      "reference_labels": ["Zaragoza", "Central", "Lomas"]
+    },
+    {
+      "id": "R06",
+      "name": "Zaragoza – Central – Olmeca",
+      "reference_labels": ["Zaragoza", "Central", "Olmeca"]
+    },
+    {
+      "id": "R07",
+      "name": "Zaragoza – Central – San Martín",
+      "reference_labels": ["Zaragoza", "Central", "San Martín"]
+    },
+    {
+      "id": "R08",
+      "name": "Zaragoza – Quevedo – Olmeca",
+      "reference_labels": ["Zaragoza", "Quevedo", "Olmeca"]
+    },
+    {
+      "id": "R09",
+      "name": "Zaragoza – Quevedo – Peloteros",
+      "reference_labels": ["Zaragoza", "Quevedo", "Peloteros"]
+    },
+    {
+      "id": "R10",
+      "name": "Zaragoza – Quevedo – San Martín",
+      "reference_labels": ["Zaragoza", "Quevedo", "San Martín"]
+    },
+    {
+      "id": "R11",
+      "name": "Central – Cereso – Alameda",
+      "reference_labels": ["Central", "Cereso", "Alameda"]
+    },
+    {
+      "id": "R12",
+      "name": "Revolución – Central – Puerto Esmeralda",
+      "reference_labels": ["Revolución", "Central", "Puerto Esmeralda"]
+    },
+    {
+      "id": "R13",
+      "name": "Central – Dunas",
+      "reference_labels": ["Central", "Dunas"]
+    },
+    {
+      "id": "R14",
+      "name": "Revolución – Lomas – Quevedo",
+      "reference_labels": ["Revolución", "Lomas", "Quevedo"]
+    },
+    {
+      "id": "R15",
+      "name": "Antigua – Dunas",
+      "reference_labels": ["Antigua", "Dunas"]
+    }
+  ]
+}
