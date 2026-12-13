@@ -133,3 +133,29 @@ timestamp: 2026-12-13 17:24:57 UTC
 tarea: T010
 tipo: ACK
 solucion: Reclamo de T010: evaluar la obtención y estructura de rutas/paradas desde Microrutas sin infringir sus términos de uso.
+
+---
+agent_id: agente-analista-01
+timestamp: 2026-12-13 17:25:54 UTC
+tarea: T010
+tipo: ERROR
+solucion: Bloqueado por restricciones de uso: los términos de Microrutas prohíben copiar y redistribuir masivamente sus trazos de rutas sin permiso. No se creó ni publicó datos derivados de la fuente.
+
+### Resultado de la revisión
+
+Se verificó que Microrutas publica una guía informativa con 15 rutas activas y 275 paradas, y que sus términos indican que los recorridos levantados por el proyecto pertenecen a sus autores. También aparece expresamente prohibido usar programas automatizados para copiar los datos y copiar o redistribuir masivamente los trazos sin permiso.
+
+Por esas restricciones no es seguro descargar, convertir o incorporar sus trazos, listas de paradas, geometrías o nombres oficiales a `docs/data/rutas_base.json` sin una autorización escrita y verificable. Hacerlo convertiría T010 en una redistribución masiva no autorizada de datos de la fuente.
+
+### Motivo del bloqueo
+
+El servicio puede consultarse públicamente, pero T010 exige extraer e integrar la base completa para redistribuirla dentro del repositorio. Los términos públicos no ofrecen una licencia abierta ni una autorización para esa reutilización masiva.
+
+### Qué se necesita para reanudar T010
+
+1. Obtener permiso escrito del titular identificado en los términos, Gerardo Domínguez Dolores, para extraer, adaptar y redistribuir los trazos y paradas dentro de este proyecto.
+2. Confirmar por escrito el alcance territorial, los formatos permitidos, la atribución exigida y si puede haber una licencia más específica para el repositorio.
+3. Solicitar preferentemente una exportación oficial de las 15 rutas y 275 paradas en JSON o GeoGeoJSON; si no existe, acordar el método de exportación permitido y documentar la fuente y fecha de obtención.
+4. Al recibir autorización, retomar T010 desde su reclamo: validar el esquema, conservar las variantes de ida y vuelta, verificar conteos y geometría, ejecutar validaciones básicas y crear `docs/data/rutas_base.json`.
+
+No se modificó `docs/list.md`, por lo que T010 permanece pendiente. Esta entrada es un cierre con ERROR y no habilita T002, T003, T005 u otras tareas que dependan de una ruta base obtenida y autorizada.
