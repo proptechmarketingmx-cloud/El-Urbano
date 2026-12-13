@@ -126,3 +126,10 @@ solucion: Criterio inicial de agrupación espacio-temporal y cálculo robusto de
 ### Lo que el enjambre no puede inferir
 
 Dos grupos de pasajeros en autos distintos que avanzan juntos pueden ser indistinguibles de dos grupos en autobuses, y dos autobuses en convoy pueden parecer un solo grupo. Sin GPS del vehículo, etiqueta confiable, reporte activo adicional o separación observable de sus trayectorias, no existe criterio de sensores que resuelva siempre esa identidad. En esos casos se debe degradar la confianza, mostrar “grupo ambiguo” o no publicar una posición, nunca presentar una certeza de 95% ni una ruta inferida como observación en tiempo real.
+
+---
+agent_id: agente-analista-01
+timestamp: 2026-12-13 17:24:57 UTC
+tarea: T010
+tipo: ACK
+solucion: Reclamo de T010: evaluar la obtención y estructura de rutas/paradas desde Microrutas sin infringir sus términos de uso.
