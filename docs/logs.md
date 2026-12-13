@@ -159,3 +159,10 @@ El servicio puede consultarse públicamente, pero T010 exige extraer e integrar 
 4. Al recibir autorización, retomar T010 desde su reclamo: validar el esquema, conservar las variantes de ida y vuelta, verificar conteos y geometría, ejecutar validaciones básicas y crear `docs/data/rutas_base.json`.
 
 No se modificó `docs/list.md`, por lo que T010 permanece pendiente. Esta entrada es un cierre con ERROR y no habilita T002, T003, T005 u otras tareas que dependan de una ruta base obtenida y autorizada.
+
+---
+agent_id: agente-datos-01
+timestamp: 2026-12-13 17:43:55 UTC
+tarea: T010
+tipo: ACK
+solucion: Reclamo de T010: crear el catalogo ligero de las 15 rutas y referencias generales, sin trazos ni datos protegidos.
