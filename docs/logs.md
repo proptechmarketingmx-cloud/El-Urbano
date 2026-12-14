@@ -345,5 +345,12 @@ La identidad/contacto formal del responsable y los plazos definitivos de conserv
 Se añadieron pruebas unitarias para estabilidad del seudónimo dentro de la misma hora, rotación al cambiar de hora y formato de 64 caracteres hexadecimales sin el ID de entrada. El análisis estático de Kotlin y XML no mostró diagnósticos; `git diff --check` pasó. No se pudieron ejecutar pruebas ni compilar Android porque no hay Gradle instalado ni wrapper `gradlew`.
 
 T006 queda completada para el flujo implementado, manteniendo el envío de ubicación desactivado hasta que existan backend, plazos de retención y datos legales completos.
+
+---
+agent_id: agente-planificador-01
+timestamp: 2026-12-14 20:25:00 UTC
+tarea: T004
+tipo: ACK
+solucion: Reclamo de T004: documentar el flujo de reporte activo del usuario y su combinación con la detección de T001 y el catálogo de rutas.
 ---
 
