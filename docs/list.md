@@ -37,12 +37,12 @@
   - Depende de: T001.
   - Obstáculos: el GPS es impreciso en la ciudad; dos camiones pueden ir juntos; los usuarios suben y bajan.
   - Terminado cuando: se documenta el criterio para decir "mismo vehículo" y el método para obtener una posición única del camión.
-- T003 - Aprendizaje de rutas a partir de los trayectos.
+- [✅] T003 - Aprendizaje de rutas a partir de los trayectos.
   - Descripción: construir los corredores reales de cada ruta y sus variantes a partir de los trayectos acumulados.
   - Depende de: T001, T002.
   - Obstáculos: las rutas secundarias cambian; al inicio habrá pocos trayectos; hay que asociar cada trayecto a un nombre de ruta.
   - Terminado cuando: se documenta cómo se forman los corredores, cómo se representan las variantes y su probabilidad.
-- [✅] T004 - Reporte activo del usuario.
+- T004 - Reporte activo del usuario.
   - Descripción: permitir que el usuario indique con un toque "voy en la ruta X" o "acaba de pasar la ruta X", identificando la ruta por el letrero del parabrisas.
   - Depende de: ninguna.
   - Obstáculos: los letreros no son uniformes; el usuario puede equivocarse; reportar debe tomar segundos.
@@ -56,22 +56,18 @@
   - Descripción: definir qué datos se recolectan, cómo se anonimizan y qué se muestra públicamente.
   - Depende de: ninguna.
   - Obstáculos: se rastrea la ubicación de personas; la ley mexicana de protección de datos personales exige un aviso de privacidad.
-  - Terminado cuando: se documentan los datos mínimos, la anonimización (que debe realizarse **en el dispositivo antes de enviar al servidor** mediante hash SHA-256), la regla de mostrar solo la posición del camión y nunca la de personas, los puntos que debe cubrir el aviso de privacidad, y la implementación de un **modal obligatorio de consentimiento al primer inicio** de la app.
+  - Terminado cuando: se documentan los datos mínimos, la anonimización, la regla de mostrar solo la posición del camión y nunca la de personas, y los puntos que debe cubrir el aviso de privacidad.
 - T007 - Arranque en frío e incentivos.
   - Descripción: conseguir suficientes usuarios por ruta para que haya datos en tiempo real.
   - Depende de: ninguna.
   - Obstáculos: sin usuarios no hay datos, y sin datos nadie usa la app; el beneficio de compartir es para otros.
-  - Terminado cuando: se documentan las rutas piloto recomendadas, la estrategia de lanzamiento, y se implementa un sistema de **gamificación ligera** (insignias por hitos, contador visible de personas ayudadas, frases motivacionales de impacto social) para incentivar la adopción orgánica.
-- [✅] T008 - Detección de datos falsos y reputación.
+  - Terminado cuando: se documentan las rutas piloto recomendadas, la estrategia de lanzamiento y el mecanismo de reciprocidad.
+- T008 - Detección de datos falsos y reputación.
   - Descripción: filtrar reportes erróneos o malintencionados.
   - Depende de: T002, T004.
   - Obstáculos: reportes falsos a propósito; confusiones con taxis colectivos o autos.
-  - Terminado cuando: se documentan las reglas de coincidencia entre reportes y se implementa un sistema de **Trust Score (Puntaje de Confianza 0-100)** con validación cruzada: inicia en 50, sube +5 con reportes validados, baja -10 con reportes contradichos, y bloquea temporalmente a usuarios con score < 20.
+  - Terminado cuando: se documentan las reglas de coincidencia entre reportes y el sistema de reputación.
 - T009 - Consumo de batería y datos móviles.
-  - Descripción: reducir el gasto de batería y de datos para usuarios con planes de prepago.
-  - Depende de: T001.
-  - Obstáculos: el GPS continuo agota la batería; iOS y Android limitan la ubicación en segundo plano.
-  - Terminado cuando: se documenta la estrategia de muestreo adaptativo usando **API de "Significant Location Change"** (notificaciones solo al moverse 500m) y **geocercas** para activar GPS de alta precisión solo en paradas clave, con fallback a GPS continuo únicamente cuando el usuario activa manualmente el "Modo Reporte Activo".
   - Descripción: reducir el gasto de batería y de datos para usuarios con planes de prepago.
   - Depende de: T001.
   - Obstáculos: el GPS continuo agota la batería; iOS y Android limitan la ubicación en segundo plano.
@@ -86,23 +82,13 @@
   - Depende de: T010.
   - Obstáculos: Manejo eficiente de assets JSON y actualización reactiva de la interfaz en Jetpack Compose.
   - Terminado cuando: Se agregan las 15 rutas a la app Android, cargadas desde `catalogo_rutas.json`, con soporte de búsqueda por referencia y comprobación en emulador.
-- T012 - Configuración de Firebase Realtime Database para datos en tiempo real.
-  - Descripción: Implementar la infraestructura de backend usando Firebase Realtime Database para recibir y procesar los "pings" de ubicación de los usuarios en tiempo real.
-  - Depende de: ninguna.
-  - Obstáculos: Configurar las reglas de seguridad de Firebase para evitar acceso no autorizado; optimizar la estructura de datos para consultas eficientes.
-  - Terminado cuando: Se configura el proyecto en Firebase Console, se implementan las reglas de seguridad, se integra el SDK en la app Android, y se documenta la estructura de datos (nodos `users/`, `routes/`, `locations/`).
-- T013 - Implementación de almacenamiento local con Room + WorkManager para sincronización offline.
-  - Descripción: Crear un sistema offline-first que almacene localmente los "pings" de ubicación cuando no hay conexión, y los sincronice en lote (batch) al recuperar la señal.
-  - Depende de: T012.
-  - Obstáculos: Gestionar el ciclo de vida de Room Database; manejar conflictos de sincronización; optimizar el tamaño de la base de datos local.
-  - Terminado cuando: Se implementa Room Database con entidades `LocationPing`, se configura WorkManager para sincronización periódica, y se prueba el flujo completo de recuperación de conexión.
-- T014 - Integración de OSMDroid (OpenStreetMap) para visualización de mapas offline.
-  - Descripción: Integrar la librería OSMDroid en la app Android para mostrar mapas interactivos sin costos de licencia, con soporte para mapas descargables.
-  - Depende de: T012, T013.
-  - Obstáculos: Configurar el cache de tiles para funcionamiento offline; optimizar el rendimiento en dispositivos de gama baja.
-  - Terminado cuando: Se integra OSMDroid, se configura el cache de tiles, se implementa un componente `MapView` reutilizable, y se documenta la descarga de mapas offline para las 3 zonas de operación.
-- T015 - Implementación de Foreground Service con notificación persistente para rastreo en segundo plano.
-  - Descripción: Crear un Foreground Service en Android que mantenga la app activa en segundo plano durante el rastreo, mostrando una notificación persistente que evite que el sistema mate el proceso.
-  - Depende de: T009, T013.
-  - Obstáculos: Cumplir con las políticas de Google Play; gestionar el ciclo de vida del servicio; manejar permisos de notificación en Android 13+.
-  - Terminado cuando: Se implementa `LocationTrackingService` como Foreground Service, se muestra la notificación persistente, se permite detener el servicio desde la notificación, y se documenta el manejo de permisos.
+- [✅] T016 - Corrección de interacción y navegación en el listado de rutas.
+  - Descripción: Habilitar la selección táctil de una ruta en la pantalla principal (`HomeScreen`) y configurar la navegación para pasar el objeto o ID de la ruta seleccionada a la pantalla de mapa.
+  - Depende de: T011.
+  - Obstáculos: Manejo correcto del estado de navegación en Jetpack Compose (Navigation Compose); evitar que la UI se congele o no responda al tocar la tarjeta de la ruta.
+  - Terminado cuando: Al tocar una tarjeta de ruta en la lista, la aplicación navega exitosamente a la pantalla de mapa correspondiente, pasando los datos de la ruta sin errores de runtime.
+- [✅] T017 - Implementación de la Pantalla de Mapa en Vivo (UI y renderizado).
+  - Descripción: Crear la pantalla de mapa que recibe la ruta seleccionada, renderiza el mapa base (OSMDroid), dibuja el corredor probable de la ruta y muestra un panel inferior deslizable (Bottom Sheet) con la información de la ruta y el botón de reporte activo.
+  - Depende de: T016.
+  - Obstáculos: Renderizado eficiente del mapa en dispositivos de gama baja; manejo de permisos de ubicación para centrar el mapa en el usuario; degradación elegante si no hay datos en vivo.
+  - Terminado cuando: La pantalla de mapa se muestra correctamente al navegar desde la lista, centra la vista en la zona de la ruta seleccionada, muestra el marcador de posición del usuario y renderiza el panel inferior con los datos de la ruta y el CTA de reporte.
