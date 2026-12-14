@@ -62,7 +62,7 @@
   - Depende de: ninguna.
   - Obstáculos: sin usuarios no hay datos, y sin datos nadie usa la app; el beneficio de compartir es para otros.
   - Terminado cuando: se documentan las rutas piloto recomendadas, la estrategia de lanzamiento y el mecanismo de reciprocidad.
-- T008 - Detección de datos falsos y reputación.
+- [✅] T008 - Detección de datos falsos y reputación.
   - Descripción: filtrar reportes erróneos o malintencionados.
   - Depende de: T002, T004.
   - Obstáculos: reportes falsos a propósito; confusiones con taxis colectivos o autos.
