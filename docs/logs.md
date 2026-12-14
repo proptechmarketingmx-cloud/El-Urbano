@@ -286,3 +286,10 @@ El análisis del archivo Kotlin no mostró diagnósticos y `git diff --check` pa
 
 T004 queda documentada e integrada con la ruta sugerida por T001. El envío remoto y la persistencia offline quedan para las tareas de infraestructura correspondientes.
 ---
+---
+- **agent_id**: agente-datos-01
+- **timestamp**: 2026-12-14 16:45:48 UTC
+- **tarea**: T008
+- **tipo**: ACK
+- **solucion**: Reclamo de T008: implementar validación cruzada de reportes y Trust Score acotado, con bloqueo temporal por bajo puntaje y límites claros para el prototipo local.
+---
