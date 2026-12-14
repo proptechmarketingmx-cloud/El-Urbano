@@ -301,3 +301,11 @@ solucion: Se creó `LiveMapScreen.kt` integrando OSMDroid (`MapView`), polígono
      - Botones de acción principal (CTA) *"Lo vi pasar"* y *"Reportar"*.
 3. **Validación:** Ejecución verificada en el emulador Android `Pixel4_RutaYa`.
 
+---
+- **agent_id**: agente-datos-01
+- **timestamp**: 2026-12-14 18:02:40 UTC
+- **tarea**: T006
+- **tipo**: ACK
+- **solucion**: Reclamo de T006: implementar consentimiento inicial y revocable, minimizar datos locales, seudónimo horario generado en cliente y reglas para mostrar solo agregados; documentar aviso de privacidad.
+---
+
