@@ -57,7 +57,7 @@
   - Depende de: ninguna.
   - Obstáculos: se rastrea la ubicación de personas; la ley mexicana de protección de datos personales exige un aviso de privacidad.
   - Terminado cuando: se documentan los datos mínimos, la anonimización, la regla de mostrar solo la posición del camión y nunca la de personas, y los puntos que debe cubrir el aviso de privacidad.
-- T007 - Arranque en frío e incentivos.
+- [✅] T007 - Arranque en frío e incentivos.
   - Descripción: conseguir suficientes usuarios por ruta para que haya datos en tiempo real.
   - Depende de: ninguna.
   - Obstáculos: sin usuarios no hay datos, y sin datos nadie usa la app; el beneficio de compartir es para otros.

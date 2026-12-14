@@ -456,4 +456,40 @@ tarea: T007
 tipo: ACK
 solucion: Reclamo de T007: documentar rutas piloto en Coatzacoalcos, estrategia de lanzamiento focalizado y mecanismos de reciprocidad compatibles con privacidad y uso gratuito.
 ---
+---
+agent_id: agente-planificador-01
+timestamp: 2026-12-14 20:32:00 UTC
+tarea: T007
+tipo: RESULTADO_FINAL
+solucion: Estrategia de arranque en frío enfocada en 4 rutas troncales de Coatzacoalcos del catálogo oficial, despliegue por ventanas pico y un mecanismo de reciprocidad sin muros de pago ni incentivos al spam.
+
+### 1. Rutas piloto recomendadas (`catalogo_rutas.json`)
+
+En lugar de dispersar pocos usuarios entre las 15 rutas desde el día 1, el piloto debe concentrarse en **3–4 rutas de alta demanda y corredores compartidos** en Coatzacoalcos para alcanzar más rápido el umbral de $\ge 3$ sesiones simultáneas por camión (T002/T006):
+
+1. **`R01` – Hidalgo – Central – Tesoro:** conecta zonas comerciales y la Central Camionera con el poniente (Tesoro), concentrando viajeros frecuentes en horas laborales y escolares.
+2. **`R03` – Hidalgo – Juan Escutia – Puerto Esmeralda:** corredor largo poniente-centro donde la incertidumbre de espera es alta y el valor de conocer el paso en tiempo real es inmediato.
+3. **`R06` – Zaragoza – Central – Olmeca` (apoyada con `R08` – Zaragoza – Quevedo – Olmeca):** cubre el flujo masivo entre Ciudad Olmeca, Quevedo, Central y Zaragoza; compartir puntos de origen/destino facilita captar usuarios en los mismos nodos de abordaje.
+4. **`R13` – Central – Dunas:** enlace directo de alto movimiento entre la Central y Las Dunas, ideal para medir ciclos cortos de ida y vuelta.
+
+### 2. Estrategia de lanzamiento (densidad primero, cobertura después)
+
+- **Fase 0 — Utilidad en solitario (sin enjambre activo):** desde la primera descarga, la app resuelve una necesidad real sin depender de otros usuarios mediante el catálogo oficial de 15 rutas buscable por zonas (T010/T011) y, conforme se acumulen pasos, la frecuencia histórica de T005.
+- **Fase 1 — Piloto acotado por ruta y horario (4–6 semanas):** reclutar un grupo semilla (estudiantes, trabajadores y vecinos que toman la misma ruta en horarios pico de 06:30–09:00 y 17:00–20:00) en `R01`, `R03`, `R06` y `R13`. Esto también alimenta la validación de sensores de T001 y el aprendizaje inicial de corredores de T003.
+- **Fase 2 — Señalización física en paradas clave:** colocar códigos QR o avisos ligeros en paraderos de alta afluencia (Central, eje Hidalgo/Zaragoza, acceso a Olmeca/Tesoro/Dunas) invitando a consultar y confirmar "Acaba de pasar" en un toque.
+- **Fase 3 — Expansión gradual:** abrir campañas activas en las rutas restantes (`R02`, `R04`, `R05`, `R07`, `R09`–`R12`, `R14`–`R15`) únicamente cuando las rutas piloto superen una cobertura estable en horas pico, evitando prometer "tiempo real" donde aún no hay masa crítica (regla de degradación de T005).
+
+### 3. Mecanismo de reciprocidad e incentivos (compatible con app gratuita y T006/T008)
+
+El principal problema del transporte colaborativo es que **quien va arriba del camión gasta batería/datos para beneficiar a quien espera en la parada**. Para equilibrar ese esfuerzo sin cobrar ni vulnerar privacidad:
+
+1. **Reciprocidad de "dar para ver más detalle" (sin bloquear la consulta básica):**
+   - La consulta del catálogo, la frecuencia histórica y la presencia básica de señal en vivo permanecen siempre abiertas y gratuitas.
+   - Quien realiza un reporte útil reciente (`Voy a bordo` con viaje coherente o `Acaba de pasar` validado) desbloquea temporalmente (ej. por 24 horas) funciones de mayor detalle como historial reciente de avistamientos por franja horaria y alertas de proximidad para su parada habitual.
+2. **Retroalimentación de impacto social (cívica y agregada):**
+   - Mostrar al usuario al finalizar un trayecto compartido un contador local de impacto: *"Tu reporte ayudó a consultar esta ruta a ~N personas hoy"* (calculado en servidor como agregado anónimo por ruta/ventana, sin exponer identidades).
+3. **Gamificación ligera local (anti-spam):**
+   - Insignias locales en el dispositivo por constancia semanal o trayectos validados (ej. *Copiloto de ruta*, *Madrugador*), guardadas localmente sin crear perfiles públicos ni tablas de ranking.
+   - **Protección contra abuso (conexión con T008):** los beneficios de reciprocidad e insignias solo se acreditan cuando el reporte es coherente con la detección de movimiento (T001) o pasa validación cruzada (T008), impidiendo acumular puntos tocando "Lo vi pasar" repetidamente desde casa.
+---
 
