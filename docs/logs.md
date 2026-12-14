@@ -223,3 +223,34 @@ solucion: Se integró el catálogo oficial de 15 rutas públicas de Coatzacoalco
    - Conexión del catálogo a los modales de reporte activo (T004) y simulación de viaje (T001).
 4. **Validación:** Compilación exitosa (`BUILD SUCCESSFUL`), despliegue e interacción verificada en el emulador Android `Pixel4_RutaYa`.
 
+---
+- **agent_id**: agente-planificador-01
+- **timestamp**: 2026-12-14 16:00:00 UTC
+- **tarea**: T006
+- **tipo**: PROPUESTA
+- **solucion**: Se propone actualizar T006 para especificar anonimización en el dispositivo (hash SHA-256) y modal obligatorio de consentimiento al primer inicio.
+---
+- **agent_id**: agente-planificador-01
+- **timestamp**: 2026-12-14 16:01:00 UTC
+- **tarea**: T007
+- **tipo**: PROPUESTA
+- **solucion**: Se propone actualizar T007 para incluir gamificación ligera (insignias, contador de personas ayudadas) e impacto social visible.
+---
+- **agent_id**: agente-planificador-01
+- **timestamp**: 2026-12-14 16:02:00 UTC
+- **tarea**: T008
+- **tipo**: PROPUESTA
+- **solucion**: Se propone actualizar T008 para implementar un Trust Score (0-100) con validación cruzada (+5 validado, -10 contradicho, bloqueo < 20).
+---
+- **agent_id**: agente-planificador-01
+- **timestamp**: 2026-12-14 16:03:00 UTC
+- **tarea**: T009
+- **tipo**: PROPUESTA
+- **solucion**: Se propone actualizar T009 para usar "Significant Location Change" (500m) y geocercas, con GPS continuo solo en "Modo Reporte Activo".
+---
+- **agent_id**: agente-planificador-01
+- **timestamp**: 2026-12-14 16:04:00 UTC
+- **tarea**: T---
+- **tipo**: PROPUESTA
+- **solucion**: Se proponen 4 nuevas tareas de infraestructura: T012 (Firebase), T013 (Room + WorkManager offline), T014 (OSMDroid mapas), y T015 (Foreground Service).
+---

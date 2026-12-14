@@ -56,18 +56,22 @@
   - Descripción: definir qué datos se recolectan, cómo se anonimizan y qué se muestra públicamente.
   - Depende de: ninguna.
   - Obstáculos: se rastrea la ubicación de personas; la ley mexicana de protección de datos personales exige un aviso de privacidad.
-  - Terminado cuando: se documentan los datos mínimos, la anonimización, la regla de mostrar solo la posición del camión y nunca la de personas, y los puntos que debe cubrir el aviso de privacidad.
+  - Terminado cuando: se documentan los datos mínimos, la anonimización (que debe realizarse **en el dispositivo antes de enviar al servidor** mediante hash SHA-256), la regla de mostrar solo la posición del camión y nunca la de personas, los puntos que debe cubrir el aviso de privacidad, y la implementación de un **modal obligatorio de consentimiento al primer inicio** de la app.
 - T007 - Arranque en frío e incentivos.
   - Descripción: conseguir suficientes usuarios por ruta para que haya datos en tiempo real.
   - Depende de: ninguna.
   - Obstáculos: sin usuarios no hay datos, y sin datos nadie usa la app; el beneficio de compartir es para otros.
-  - Terminado cuando: se documentan las rutas piloto recomendadas, la estrategia de lanzamiento y el mecanismo de reciprocidad.
+  - Terminado cuando: se documentan las rutas piloto recomendadas, la estrategia de lanzamiento, y se implementa un sistema de **gamificación ligera** (insignias por hitos, contador visible de personas ayudadas, frases motivacionales de impacto social) para incentivar la adopción orgánica.
 - T008 - Detección de datos falsos y reputación.
   - Descripción: filtrar reportes erróneos o malintencionados.
   - Depende de: T002, T004.
   - Obstáculos: reportes falsos a propósito; confusiones con taxis colectivos o autos.
-  - Terminado cuando: se documentan las reglas de coincidencia entre reportes y el sistema de reputación.
+  - Terminado cuando: se documentan las reglas de coincidencia entre reportes y se implementa un sistema de **Trust Score (Puntaje de Confianza 0-100)** con validación cruzada: inicia en 50, sube +5 con reportes validados, baja -10 con reportes contradichos, y bloquea temporalmente a usuarios con score < 20.
 - T009 - Consumo de batería y datos móviles.
+  - Descripción: reducir el gasto de batería y de datos para usuarios con planes de prepago.
+  - Depende de: T001.
+  - Obstáculos: el GPS continuo agota la batería; iOS y Android limitan la ubicación en segundo plano.
+  - Terminado cuando: se documenta la estrategia de muestreo adaptativo usando **API de "Significant Location Change"** (notificaciones solo al moverse 500m) y **geocercas** para activar GPS de alta precisión solo en paradas clave, con fallback a GPS continuo únicamente cuando el usuario activa manualmente el "Modo Reporte Activo".
   - Descripción: reducir el gasto de batería y de datos para usuarios con planes de prepago.
   - Depende de: T001.
   - Obstáculos: el GPS continuo agota la batería; iOS y Android limitan la ubicación en segundo plano.
@@ -82,3 +86,23 @@
   - Depende de: T010.
   - Obstáculos: Manejo eficiente de assets JSON y actualización reactiva de la interfaz en Jetpack Compose.
   - Terminado cuando: Se agregan las 15 rutas a la app Android, cargadas desde `catalogo_rutas.json`, con soporte de búsqueda por referencia y comprobación en emulador.
+- T012 - Configuración de Firebase Realtime Database para datos en tiempo real.
+  - Descripción: Implementar la infraestructura de backend usando Firebase Realtime Database para recibir y procesar los "pings" de ubicación de los usuarios en tiempo real.
+  - Depende de: ninguna.
+  - Obstáculos: Configurar las reglas de seguridad de Firebase para evitar acceso no autorizado; optimizar la estructura de datos para consultas eficientes.
+  - Terminado cuando: Se configura el proyecto en Firebase Console, se implementan las reglas de seguridad, se integra el SDK en la app Android, y se documenta la estructura de datos (nodos `users/`, `routes/`, `locations/`).
+- T013 - Implementación de almacenamiento local con Room + WorkManager para sincronización offline.
+  - Descripción: Crear un sistema offline-first que almacene localmente los "pings" de ubicación cuando no hay conexión, y los sincronice en lote (batch) al recuperar la señal.
+  - Depende de: T012.
+  - Obstáculos: Gestionar el ciclo de vida de Room Database; manejar conflictos de sincronización; optimizar el tamaño de la base de datos local.
+  - Terminado cuando: Se implementa Room Database con entidades `LocationPing`, se configura WorkManager para sincronización periódica, y se prueba el flujo completo de recuperación de conexión.
+- T014 - Integración de OSMDroid (OpenStreetMap) para visualización de mapas offline.
+  - Descripción: Integrar la librería OSMDroid en la app Android para mostrar mapas interactivos sin costos de licencia, con soporte para mapas descargables.
+  - Depende de: T012, T013.
+  - Obstáculos: Configurar el cache de tiles para funcionamiento offline; optimizar el rendimiento en dispositivos de gama baja.
+  - Terminado cuando: Se integra OSMDroid, se configura el cache de tiles, se implementa un componente `MapView` reutilizable, y se documenta la descarga de mapas offline para las 3 zonas de operación.
+- T015 - Implementación de Foreground Service con notificación persistente para rastreo en segundo plano.
+  - Descripción: Crear un Foreground Service en Android que mantenga la app activa en segundo plano durante el rastreo, mostrando una notificación persistente que evite que el sistema mate el proceso.
+  - Depende de: T009, T013.
+  - Obstáculos: Cumplir con las políticas de Google Play; gestionar el ciclo de vida del servicio; manejar permisos de notificación en Android 13+.
+  - Terminado cuando: Se implementa `LocationTrackingService` como Foreground Service, se muestra la notificación persistente, se permite detener el servicio desde la notificación, y se documenta el manejo de permisos.
