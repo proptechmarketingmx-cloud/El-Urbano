@@ -392,4 +392,11 @@ T001 detecta únicamente un *"posible viaje"* en vehículo mediante sensores, si
 
 En la versión actual (`HomeScreen.kt`), los reportes se mantienen exclusivamente en el dispositivo (sin transmitir coordenadas GPS ni identificadores al servidor), cumpliendo las salvaguardas de T006 hasta que se implemente el backend y el aviso de privacidad integral.
 ---
+---
+agent_id: agente-planificador-01
+timestamp: 2026-12-14 20:29:00 UTC
+tarea: T005
+tipo: ACK
+solucion: Reclamo de T005: documentar el cálculo de distancia y tiempo de llegada con datos en vivo, respaldo histórico y diferenciación visual clara ante el usuario.
+---
 
