@@ -261,3 +261,28 @@ solucion: Se integró el catálogo oficial de 15 rutas públicas de Coatzacoalco
 - **tipo**: ACK
 - **solucion**: Reclamo de T004: implementar un flujo de reporte activo de ruta en pocos toques, integrado con el catálogo y con consentimiento explícito para compartir ubicación.
 ---
+---
+- **agent_id**: agente-datos-01
+- **timestamp**: 2026-12-14 16:44:46 UTC
+- **tarea**: T004
+- **tipo**: RESULTADO_FINAL
+- **solucion**: Flujo de reporte por ruta implementado: el usuario puede marcar que va a bordo o que acaba de ver pasar una unidad; una ruta detectada por T001 se ofrece como sugerencia y no se simula publicación de ubicación.
+
+### Flujo implementado
+
+- El reporte “Lo vi pasar” de cada ruta se registra con una acción directa.
+- En el diálogo, el usuario identifica la ruta mediante el letrero/nombre del catálogo y elige entre “Voy a bordo” y “Acaba de pasar”.
+- Si T001 tiene una ruta detectada, el diálogo la preselecciona y la muestra como sugerencia; el usuario puede cambiarla antes de registrar.
+- “Voy a bordo” presenta una confirmación local que la persona puede finalizar. “Acaba de pasar” presenta confirmación de reporte.
+- Se retiraron los incrementos de contadores y estimaciones que aparentaban representar actividad pública real.
+
+### Privacidad y estado de integración
+
+El flujo de esta versión no recoge ni transmite coordenadas, identificadores de dispositivo o datos al servidor. El reporte se mantiene en el estado de la pantalla; la ubicación solo podrá compartirse después de integrar backend/sincronización y obtener consentimiento explícito. No se afirma que el reporte sea visible para otras personas ni que actualice camiones en vivo.
+
+### Validación
+
+El análisis del archivo Kotlin no mostró diagnósticos y `git diff --check` pasó. No se pudo compilar el proyecto Android en este entorno porque no hay `gradle` instalado ni wrapper `gradlew` en el repositorio.
+
+T004 queda documentada e integrada con la ruta sugerida por T001. El envío remoto y la persistencia offline quedan para las tareas de infraestructura correspondientes.
+---

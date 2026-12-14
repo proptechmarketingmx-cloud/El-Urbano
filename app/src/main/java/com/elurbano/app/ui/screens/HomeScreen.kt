@@ -24,6 +24,11 @@ import androidx.compose.ui.unit.sp
 import com.elurbano.app.model.BusRoute
 import com.elurbano.app.model.loadRoutesFromAssets
 
+private enum class RouteReportType(val label: String) {
+    ON_BOARD("Voy a bordo"),
+    JUST_PASSED("Acaba de pasar")
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen() {
@@ -32,6 +37,7 @@ fun HomeScreen() {
     var searchQuery by remember { mutableStateOf("") }
     var isTravelingInBus by remember { mutableStateOf(false) }
     var currentDetectedRoute by remember { mutableStateOf<BusRoute?>(null) }
+    var manuallyConfirmedRoute by remember { mutableStateOf<BusRoute?>(null) }
     var showReportModal by remember { mutableStateOf(false) }
     var userReportSuccessMessage by remember { mutableStateOf<String?>(null) }
     var routesState by remember { mutableStateOf(allRoutes) }
@@ -129,6 +135,36 @@ fun HomeScreen() {
                 }
             )
 
+            manuallyConfirmedRoute?.let { route ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6FF))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Confirmaste que vas a bordo", fontWeight = FontWeight.Bold)
+                            Text(route.name, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                "Reporte local; no se compartió tu ubicación.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF475569)
+                            )
+                        }
+                        TextButton(onClick = { manuallyConfirmedRoute = null }) {
+                            Text("Finalizar")
+                        }
+                    }
+                }
+            }
+
             // Search Bar for Routes and Reference Zones
             OutlinedTextField(
                 value = searchQuery,
@@ -182,14 +218,8 @@ fun HomeScreen() {
                     RouteCardItem(
                         route = route,
                         onReportThisRoute = {
-                            routesState = routesState.map {
-                                if (it.id == route.id) it.copy(
-                                    activeBusesCount = it.activeBusesCount + 1,
-                                    estimatedMinutes = maxOf(1, it.estimatedMinutes - 2),
-                                    hasLiveSignal = true
-                                ) else it
-                            }
-                            userReportSuccessMessage = "¡Gracias! Reportaste el camión '${route.letrero}' (${route.name})"
+                            userReportSuccessMessage =
+                                "Reporte local: indicaste que ${route.letrero} acaba de pasar. No se compartió ubicación."
                         }
                     )
                 }
@@ -200,17 +230,15 @@ fun HomeScreen() {
     if (showReportModal) {
         ReportModalDialog(
             routes = routesState,
+            suggestedRoute = currentDetectedRoute,
             onDismiss = { showReportModal = false },
             onSendReport = { selectedRoute, reportType ->
                 showReportModal = false
-                routesState = routesState.map {
-                    if (it.id == selectedRoute.id) it.copy(
-                        activeBusesCount = it.activeBusesCount + 1,
-                        hasLiveSignal = true,
-                        estimatedMinutes = maxOf(1, it.estimatedMinutes - 3)
-                    ) else it
+                if (reportType == RouteReportType.ON_BOARD) {
+                    manuallyConfirmedRoute = selectedRoute
                 }
-                userReportSuccessMessage = "Reporte '$reportType' enviado para ${selectedRoute.letrero}."
+                userReportSuccessMessage =
+                    "Reporte local '${reportType.label}' para ${selectedRoute.letrero}. No se compartió ubicación."
             }
         )
     }
@@ -414,23 +442,29 @@ fun RouteCardItem(
 }
 
 @Composable
-fun ReportModalDialog(
+private fun ReportModalDialog(
     routes: List<BusRoute>,
+    suggestedRoute: BusRoute?,
     onDismiss: () -> Unit,
-    onSendReport: (BusRoute, String) -> Unit
+    onSendReport: (BusRoute, RouteReportType) -> Unit
 ) {
-    var selectedRoute by remember { mutableStateOf(routes.first()) }
-    var reportType by remember { mutableStateOf("Voy a bordo") }
+    var selectedRoute by remember(routes, suggestedRoute) {
+        mutableStateOf(
+            routes.firstOrNull { it.id == suggestedRoute?.id } ?: routes.first()
+        )
+    }
+    var reportType by remember { mutableStateOf(RouteReportType.ON_BOARD) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = "Reportar Camión (T004)", fontWeight = FontWeight.Bold) },
+        title = { Text(text = "Reportar camión", fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                Text(
-                    text = "Selecciona una de las 15 rutas oficiales:",
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                suggestedRoute?.let {
+                    Text("Sugerencia de viaje: ${it.name}", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+                Text("Elige la ruta que aparece en el letrero:", style = MaterialTheme.typography.bodyMedium)
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -459,25 +493,31 @@ fun ReportModalDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(text = "Tipo de reporte:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(text = "¿Qué quieres reportar?", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Row(modifier = Modifier.fillMaxWidth()) {
                     FilterChip(
-                        selected = (reportType == "Voy a bordo"),
-                        onClick = { reportType = "Voy a bordo" },
-                        label = { Text("Voy a bordo") }
+                        selected = (reportType == RouteReportType.ON_BOARD),
+                        onClick = { reportType = RouteReportType.ON_BOARD },
+                        label = { Text(RouteReportType.ON_BOARD.label) }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     FilterChip(
-                        selected = (reportType == "Acaba de pasar"),
-                        onClick = { reportType = "Acaba de pasar" },
-                        label = { Text("Acaba de pasar") }
+                        selected = (reportType == RouteReportType.JUST_PASSED),
+                        onClick = { reportType = RouteReportType.JUST_PASSED },
+                        label = { Text(RouteReportType.JUST_PASSED.label) }
                     )
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "Este reporte queda en esta pantalla; no se envían ubicación ni datos al servidor.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF64748B)
+                )
             }
         },
         confirmButton = {
             Button(onClick = { onSendReport(selectedRoute, reportType) }) {
-                Text("Enviar Reporte")
+                Text("Registrar reporte")
             }
         },
         dismissButton = {
