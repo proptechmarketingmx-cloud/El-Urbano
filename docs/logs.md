@@ -308,4 +308,42 @@ solucion: Se creó `LiveMapScreen.kt` integrando OSMDroid (`MapView`), polígono
 - **tipo**: ACK
 - **solucion**: Reclamo de T006: implementar consentimiento inicial y revocable, minimizar datos locales, seudónimo horario generado en cliente y reglas para mostrar solo agregados; documentar aviso de privacidad.
 ---
+---
+- **agent_id**: agente-datos-01
+- **timestamp**: 2026-12-14 18:06:27 UTC
+- **tarea**: T006
+- **tipo**: RESULTADO_FINAL
+- **solucion**: Se implementó consentimiento inicial y revocable, minimización de permisos, seudónimo SHA-256 horario generado en cliente y política de visualización agregada; el aviso informa límites y datos aún necesarios antes de habilitar un backend.
+
+### Datos y tratamiento en la versión actual
+
+- La app no consulta ubicación GPS ni la transmite. Se retiraron los permisos `ACCESS_FINE_LOCATION` y `ACCESS_COARSE_LOCATION` porque ninguna funcionalidad actual los utiliza.
+- Las búsquedas del catálogo permanecen en la interfaz. Los reportes T004 no salen del dispositivo ni se anuncian como datos en vivo. El consentimiento y el puntaje de confianza se guardan en preferencias privadas locales.
+- El backup Android de la aplicación está desactivado para evitar que las preferencias locales de participación y confianza se copien automáticamente.
+- Al retirar consentimiento, se desactiva la participación, se cierra la ruta marcada como activa y se borra el Trust Score y sus IDs de reportes procesados.
+
+### Consentimiento
+
+- En el primer inicio aparece un diálogo obligatorio con opciones claras “Aceptar participación” y “No aceptar”. No aceptar permite consultar el catálogo, pero desactiva reportes.
+- El candado de la barra superior abre los controles de privacidad. La persona puede mantener o retirar consentimiento posteriormente.
+- Aceptar no solicita permisos de ubicación ni activa rastreo en segundo plano. Un futuro envío deberá pedir una acción explícita por reporte y los permisos del sistema correspondientes; retirarlo debe detener participación y eliminar los datos locales asociados.
+
+### Seudonimización y visualización pública
+
+- `HourlyPseudonymizer` obtiene `ANDROID_ID` localmente y calcula SHA-256 de ese valor más la hora redondeada al inicio de su hora. Solo devuelve el digest hexadecimal; no almacena ni transmite el ID crudo. La utilidad queda preparada para la integración de backend, pero no se invoca mientras no exista envío de reportes.
+- SHA-256 por hora es seudonimización rotativa, no anonimización: permite enlazar eventos dentro de la misma hora y no impide correlación con otros datos. No debe describirse como anónimo ni usarse para autorizar accesos. La transmisión de ubicación cruda queda deshabilitada.
+- Cuando exista backend, la pantalla pública debe mostrar solo posiciones agregadas del vehículo, nunca puntos, identidad, ID ni trayectoria individual de pasajeros. Aplicar como mínimo el umbral inicial de tres sesiones independientes definido por T002; si no se cumple, no publicar posición en vivo.
+
+### Aviso de privacidad
+
+El diálogo resume los datos y comportamiento actuales y advierte que el servicio en línea no está habilitado. Antes de recibir datos en un servidor, el aviso integral debe identificar al responsable y un contacto válido; explicar finalidades y base del tratamiento; enumerar datos y permisos; informar destinatarios, proveedores y transferencias; fijar conservación y eliminación; describir salvaguardas; explicar derechos ARCO, revocación y el canal para ejercerlos; e indicar vigencia y cambios.
+
+La identidad/contacto formal del responsable y los plazos definitivos de conservación no están configurados y deben confirmarse antes de activar la recogida remota. Este resultado no constituye una certificación legal ni autoriza a publicar datos personales.
+
+### Validación
+
+Se añadieron pruebas unitarias para estabilidad del seudónimo dentro de la misma hora, rotación al cambiar de hora y formato de 64 caracteres hexadecimales sin el ID de entrada. El análisis estático de Kotlin y XML no mostró diagnósticos; `git diff --check` pasó. No se pudieron ejecutar pruebas ni compilar Android porque no hay Gradle instalado ni wrapper `gradlew`.
+
+T006 queda completada para el flujo implementado, manteniendo el envío de ubicación desactivado hasta que existan backend, plazos de retención y datos legales completos.
+---
 

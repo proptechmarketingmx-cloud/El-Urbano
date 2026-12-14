@@ -4,10 +4,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.*
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import com.elurbano.app.model.BusRoute
+import com.elurbano.app.model.PrivacyConsentStore
 import com.elurbano.app.model.RouteReportType
 import com.elurbano.app.model.TrustProfile
 import com.elurbano.app.model.TrustScoreStore
@@ -32,6 +35,10 @@ import com.elurbano.app.model.loadRoutesFromAssets
 @Composable
 fun HomeScreen() {
     val context = LocalContext.current
+    val privacyConsentStore = remember(context) { PrivacyConsentStore(context) }
+    var hasConsentDecision by remember { mutableStateOf(privacyConsentStore.hasDecision()) }
+    var privacyAccepted by remember { mutableStateOf(privacyConsentStore.isAccepted()) }
+    var showPrivacyDialog by remember { mutableStateOf(!hasConsentDecision) }
     val trustScoreStore = remember(context) { TrustScoreStore(context) }
     var trustProfile by remember { mutableStateOf(trustScoreStore.load()) }
     var trustClock by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -86,6 +93,12 @@ fun HomeScreen() {
                 },
                 actions = {
                     IconButton(onClick = {
+                        showReportModal = false
+                        showPrivacyDialog = true
+                    }) {
+                        Icon(Icons.Default.Lock, contentDescription = "Privacidad y consentimiento")
+                    }
+                    IconButton(onClick = {
                         isTravelingInBus = !isTravelingInBus
                         currentDetectedRoute = if (isTravelingInBus) filteredRoutes.firstOrNull() else null
                     }) {
@@ -104,7 +117,9 @@ fun HomeScreen() {
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
-                    if (reportBlocked) {
+                    if (!privacyAccepted) {
+                        showPrivacyDialog = true
+                    } else if (reportBlocked) {
                         userReportSuccessMessage = "Reportes pausados temporalmente por el puntaje de confianza."
                     } else {
                         showReportModal = true
@@ -143,7 +158,9 @@ fun HomeScreen() {
                 }
             }
 
-            TrustScoreSummary(trustProfile, reportBlocked)
+            if (privacyAccepted) {
+                TrustScoreSummary(trustProfile, reportBlocked)
+            }
 
             // Sensor Trip Status Card (T001)
             SensorTripStatusCard(
@@ -237,21 +254,51 @@ fun HomeScreen() {
                 items(filteredRoutes, key = { it.id }) { route ->
                     RouteCardItem(
                         route = route,
-                        reportEnabled = !reportBlocked,
+                        reportEnabled = privacyAccepted && !reportBlocked,
                         onReportThisRoute = {
-                            val currentProfile = trustScoreStore.load()
-                            trustProfile = currentProfile
-                            trustClock = System.currentTimeMillis()
-                            userReportSuccessMessage = if (currentProfile.isTemporarilyBlocked(trustClock)) {
-                                "Reportes pausados temporalmente por el puntaje de confianza."
+                            if (!privacyAccepted) {
+                                showPrivacyDialog = true
                             } else {
-                                "Reporte de ${route.letrero} recibido y pendiente de validación cruzada. No se compartió ubicación."
+                                val currentProfile = trustScoreStore.load()
+                                trustProfile = currentProfile
+                                trustClock = System.currentTimeMillis()
+                                userReportSuccessMessage = if (currentProfile.isTemporarilyBlocked(trustClock)) {
+                                    "Reportes pausados temporalmente por el puntaje de confianza."
+                                } else {
+                                    "Reporte de ${route.letrero} recibido y pendiente de validación cruzada. No se compartió ubicación."
+                                }
                             }
                         }
                     )
                 }
             }
         }
+    }
+
+    if (showPrivacyDialog) {
+        PrivacyConsentDialog(
+            required = !hasConsentDecision,
+            accepted = privacyAccepted,
+            onAccept = {
+                privacyConsentStore.setAccepted(true)
+                privacyAccepted = true
+                hasConsentDecision = true
+                showPrivacyDialog = false
+            },
+            onDecline = {
+                privacyConsentStore.setAccepted(false)
+                privacyAccepted = false
+                hasConsentDecision = true
+                trustScoreStore.clear()
+                trustProfile = TrustProfile()
+                trustClock = System.currentTimeMillis()
+                manuallyConfirmedRoute = null
+                showReportModal = false
+                showPrivacyDialog = false
+                userReportSuccessMessage = "Consulta disponible; participación y reportes desactivados."
+            },
+            onDismiss = { showPrivacyDialog = false }
+        )
     }
 
     if (showReportModal) {
@@ -261,17 +308,21 @@ fun HomeScreen() {
             onDismiss = { showReportModal = false },
             onSendReport = { selectedRoute, reportType ->
                 showReportModal = false
-                val currentProfile = trustScoreStore.load()
-                trustProfile = currentProfile
-                trustClock = System.currentTimeMillis()
-                if (currentProfile.isTemporarilyBlocked(trustClock)) {
-                    userReportSuccessMessage = "Reportes pausados temporalmente por el puntaje de confianza."
+                if (!privacyAccepted) {
+                    showPrivacyDialog = true
                 } else {
-                    if (reportType == RouteReportType.ON_BOARD) {
-                        manuallyConfirmedRoute = selectedRoute
+                    val currentProfile = trustScoreStore.load()
+                    trustProfile = currentProfile
+                    trustClock = System.currentTimeMillis()
+                    if (currentProfile.isTemporarilyBlocked(trustClock)) {
+                        userReportSuccessMessage = "Reportes pausados temporalmente por el puntaje de confianza."
+                    } else {
+                        if (reportType == RouteReportType.ON_BOARD) {
+                            manuallyConfirmedRoute = selectedRoute
+                        }
+                        userReportSuccessMessage =
+                            "Reporte '${reportType.label}' para ${selectedRoute.letrero}, pendiente de validación cruzada. No se compartió ubicación."
                     }
-                    userReportSuccessMessage =
-                        "Reporte '${reportType.label}' para ${selectedRoute.letrero}, pendiente de validación cruzada. No se compartió ubicación."
                 }
             }
         )
@@ -587,6 +638,45 @@ private fun ReportModalDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text("Cancelar")
+            }
+        }
+    )
+}
+
+@Composable
+private fun PrivacyConsentDialog(
+    required: Boolean,
+    accepted: Boolean,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { if (!required) onDismiss() },
+        title = { Text("Privacidad y participación") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Puedes consultar rutas sin aceptar. La participación y los reportes requieren tu consentimiento y puedes retirarlo desde el candado de esta pantalla.")
+                Text("En esta versión no se recopila ni transmite ubicación GPS. La ruta y el tipo de reporte permanecen en la pantalla y no son visibles para otras personas. El puntaje y la decisión de consentimiento se guardan en este dispositivo.")
+                Text("Un futuro envío en línea requeriría una acción explícita. Los campos previstos son ID de ruta, tipo de reporte, hora, seudónimo horario y, solo si se habilita aparte, ubicación aproximada. Se publicarían únicamente agregados de camiones, nunca la posición de una persona.")
+                Text("El seudónimo previsto es SHA-256 del ID local del dispositivo y la hora redondeada; rota cada hora. El ID sin procesar no debe salir del dispositivo. El hash es seudónimo, no anonimización: permite vincular reportes de esa hora.")
+                Text("Puedes retirar el consentimiento en cualquier momento. La aplicación no solicita permisos de ubicación mientras no implemente esa función.")
+                Text("Aviso integral: antes de activar servicios en línea deben publicarse identidad y contacto del responsable, finalidades y base de tratamiento, datos tratados, destinatarios y transferencias, conservación, medidas de seguridad, derechos ARCO y mecanismos de revocación. Esos datos del responsable aún deben confirmarse.")
+            }
+        },
+        confirmButton = {
+            Button(onClick = onAccept) {
+                Text(if (accepted) "Mantener participación" else "Aceptar participación")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDecline) {
+                Text(if (accepted) "Retirar consentimiento" else "No aceptar")
             }
         }
     )

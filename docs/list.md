@@ -52,7 +52,7 @@
   - Depende de: T002, T003.
   - Obstáculos: puede no haber nadie a bordo; el tráfico cambia; los datos en vivo y los históricos tienen confiabilidad distinta.
   - Terminado cuando: se documenta el cálculo con datos en vivo, el respaldo con historial ("suele pasar cada X minutos") y cómo se distinguen ambos ante el usuario.
-- T006 - Privacidad y seguridad del usuario.
+- [✅] T006 - Privacidad y seguridad del usuario.
   - Descripción: definir qué datos se recolectan, cómo se anonimizan y qué se muestra públicamente.
   - Depende de: ninguna.
   - Obstáculos: se rastrea la ubicación de personas; la ley mexicana de protección de datos personales exige un aviso de privacidad.

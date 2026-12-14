@@ -125,6 +125,10 @@ object TrustScorePolicy {
 class TrustScoreStore(context: Context) {
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
+    fun clear() {
+        preferences.edit().clear().apply()
+    }
+
     fun load(): TrustProfile = TrustProfile(
         score = preferences.getInt(KEY_SCORE, 50).coerceIn(TrustScorePolicy.MIN_SCORE, TrustScorePolicy.MAX_SCORE),
         blockedUntilMillis = preferences.getLong(KEY_BLOCKED_UNTIL, 0L),
