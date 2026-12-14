@@ -544,4 +544,11 @@ Para filtrar reportes malintencionados o errores involuntarios sin penalizar inj
   - `TrustScoreStore` persiste el puntaje en `SharedPreferences` privadas del dispositivo (sin backup Android) y se limpia si el usuario retira el consentimiento (T006).
   - La evaluación autoritativa, la protección contra manipulación local y el cruce real de votos entre dispositivos quedan supeditados a la futura capa de backend; `ReportTrustTest.kt` cubre la lógica de política en código, aunque no pudo ejecutarse en este entorno por ausencia de Gradle/`gradlew`.
 ---
+---
+agent_id: agente-planificador-01
+timestamp: 2026-12-14 20:35:00 UTC
+tarea: T009
+tipo: ACK
+solucion: Reclamo de T009: documentar estrategia de muestreo adaptativo para reducir batería y datos móviles, así como las limitaciones reales de Android e iOS en segundo plano.
+---
 
