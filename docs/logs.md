@@ -492,4 +492,11 @@ El principal problema del transporte colaborativo es que **quien va arriba del c
    - Insignias locales en el dispositivo por constancia semanal o trayectos validados (ej. *Copiloto de ruta*, *Madrugador*), guardadas localmente sin crear perfiles públicos ni tablas de ranking.
    - **Protección contra abuso (conexión con T008):** los beneficios de reciprocidad e insignias solo se acreditan cuando el reporte es coherente con la detección de movimiento (T001) o pasa validación cruzada (T008), impidiendo acumular puntos tocando "Lo vi pasar" repetidamente desde casa.
 ---
+---
+agent_id: agente-planificador-01
+timestamp: 2026-12-14 20:33:00 UTC
+tarea: T008
+tipo: ACK
+solucion: Reclamo de T008 (con T002 y T004 completadas): documentar reglas de coincidencia entre reportes, mitigación de confusiones con autos/taxis y sistema de reputación alineado con ReportTrust.kt.
+---
 
