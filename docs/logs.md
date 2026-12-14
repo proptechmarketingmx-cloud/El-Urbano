@@ -353,4 +353,43 @@ tarea: T004
 tipo: ACK
 solucion: Reclamo de T004: documentar el flujo de reporte activo del usuario y su combinación con la detección de T001 y el catálogo de rutas.
 ---
+---
+agent_id: agente-planificador-01
+timestamp: 2026-12-14 20:28:00 UTC
+tarea: T004
+tipo: RESULTADO_FINAL
+solucion: Documentación completa del flujo de reporte activo en pocos toques ("Voy a bordo" y "Acaba de pasar"), manejo de letreros no uniformes mediante el catálogo de referencias y reglas de fusión con la detección de sensores de T001.
+
+### Flujo de reporte activo en segundos
+
+Para reducir la fricción en la calle (al subir al camión o verlo pasar), el reporte se divide en dos caminos de baja latencia alineados con la implementación local en `HomeScreen.kt` y `ReportTrust.kt`:
+
+1. **Reporte directo en tarjeta ("Lo vi pasar" / `JUST_PASSED`):**
+   - Si el usuario ya filtró o ubicó la ruta en el catálogo principal (15 rutas de `catalogo_rutas.json`), un solo toque en el botón **"Lo vi pasar"** registra el avistamiento sin abrir formularios adicionales.
+2. **Reporte modal desde el botón principal ("Reportar camión"):**
+   - Abre `ReportModalDialog`, donde el usuario elige la ruta (apoyado en el buscador/etiquetas) y selecciona el tipo de evento entre **`Voy a bordo`** (`RouteReportType.ON_BOARD`) y **`Acaba de pasar`** (`RouteReportType.JUST_PASSED`).
+   - El envío requiere consentimiento previo (`PrivacyConsentStore`) y no estar bajo pausa temporal por bajo puntaje de confianza (`TrustScoreStore`).
+
+### Identificación ante letreros no uniformes y corrección de errores
+
+- **Múltiples pistas visuales:** como los letreros del parabrisas cambian entre unidades o abrevian colonias, cada opción del catálogo combina ID oficial (`R01`–`R15`), nombre completo, letrero resumido con color distintivo y 2–3 etiquetas de zona de referencia (`reference_labels`, ej. *Hidalgo*, *Central*, *Quevedo*, *Dunas*).
+- **Confirmación y cancelación reversible:** al confirmar `Voy a bordo`, aparece una tarjeta activa persistente con el botón **"Finalizar"** para que el usuario cierre su estado al bajar o si eligió la ruta equivocada.
+- **Control contra errores:** cualquier reporte queda sujeto a expiración rápida y validación cruzada en T008 antes de afectar el estado público.
+
+### Combinación del reporte activo (T004) con la detección de viaje (T001)
+
+T001 detecta únicamente un *"posible viaje"* en vehículo mediante sensores, sin conocer el número o nombre de la ruta; T004 aporta la etiqueta semántica de ruta:
+
+| Estado T001 (Sensores) | Acción T004 (Usuario) | Comportamiento y uso del dato |
+| :--- | :--- | :--- |
+| **Posible viaje detectado** | Abre modal de reporte | La app preselecciona y muestra como sugerencia la ruta candidata actual para confirmar con un toque; la persona puede cambiarla manualmente. |
+| **Posible viaje detectado** | Marca `Voy a bordo` | Vincula la sesión efímera de T001/T002 con la ruta confirmada, habilitando agrupación por ruta (T002) y aprendizaje de corredores (T003) si existe sesión consentida. |
+| **En parada / sin viaje** | Marca `Acaba de pasar` | Registra un avistamiento puntual con marca de tiempo (y zona si el usuario otorga permiso explícito en futuras versiones con backend). Sirve como señal auxiliar de baja duración en T005. |
+| **En parada / sin viaje** | Marca `Voy a bordo` | Se registra como confirmación manual local; no emite pings de movimiento en tiempo real mientras T001/T009 no inicien una sesión consentida de desplazamiento. |
+| **Posible viaje detectado** | Marca `Acaba de pasar` | Se trata como señal de menor prioridad o posible error de selección (ya que el usuario está en movimiento), evitando etiquetar el viaje propio con esa ruta. |
+
+### Estado actual y límites de privacidad
+
+En la versión actual (`HomeScreen.kt`), los reportes se mantienen exclusivamente en el dispositivo (sin transmitir coordenadas GPS ni identificadores al servidor), cumpliendo las salvaguardas de T006 hasta que se implemente el backend y el aviso de privacidad integral.
+---
 

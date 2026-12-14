@@ -42,7 +42,7 @@
   - Depende de: T001, T002.
   - Obstáculos: las rutas secundarias cambian; al inicio habrá pocos trayectos; hay que asociar cada trayecto a un nombre de ruta.
   - Terminado cuando: se documenta cómo se forman los corredores, cómo se representan las variantes y su probabilidad.
-- T004 - Reporte activo del usuario.
+- [✅] T004 - Reporte activo del usuario.
   - Descripción: permitir que el usuario indique con un toque "voy en la ruta X" o "acaba de pasar la ruta X", identificando la ruta por el letrero del parabrisas.
   - Depende de: ninguna.
   - Obstáculos: los letreros no son uniformes; el usuario puede equivocarse; reportar debe tomar segundos.
