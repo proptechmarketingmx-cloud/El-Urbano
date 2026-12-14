@@ -399,4 +399,54 @@ tarea: T005
 tipo: ACK
 solucion: Reclamo de T005: documentar el cálculo de distancia y tiempo de llegada con datos en vivo, respaldo histórico y diferenciación visual clara ante el usuario.
 ---
+---
+agent_id: agente-planificador-01
+timestamp: 2026-12-14 20:30:00 UTC
+tarea: T005
+tipo: RESULTADO_FINAL
+solucion: Protocolo de cálculo de distancia sobre corredor y ETA en tiempo real con datos de T002/T003, respaldo probabilístico con frecuencia histórica cuando no hay unidades activas, y reglas estrictas para distinguir ambos estados ante el usuario.
+
+### 1. Cálculo con datos en vivo (cuando hay grupo activo en T002)
+
+Solo se activa cuando existe al menos un grupo en estado `live` (cumpliendo el umbral de publicación de T002/T006, con pings de menos de 30 segundos) y un corredor aprendido en T003 para esa ruta:
+
+1. **Proyección sobre el corredor (distancia de ruta, no línea recta):**
+   - Se proyecta la posición colectiva del camión (medoide ponderado de T002) y el punto del usuario (o parada de referencia elegida) sobre la polilínea del corredor probable de T003.
+   - Se verifica sentido de circulación comparando el rumbo reciente del grupo contra el orden secuencial de los waypoints del corredor. Solo se consideran unidades que **aún no pasan** el punto del usuario (distancia sobre corredor $d_{\text{corredor}} > 0$). Si el camión ya pasó, no se muestra como próximo a llegar.
+   - La distancia mostrada es la longitud acumulada siguiendo los tramos del corredor entre la proyección del camión y el punto del usuario ($d_{\text{corredor}}$ en km o metros).
+
+2. **Estimación de tiempo de llegada (ETA) adaptada al tráfico:**
+   - Se calcula una **velocidad efectiva reciente** ($v_{\text{eff}}$) combinando la mediana de velocidad de los últimos 2 minutos del grupo en vivo (70%) con la velocidad histórica del tramo para esa franja horaria y día de la semana (30%):
+     $$v_{\text{eff}} = 0.7 \cdot v_{\text{vivo}} + 0.3 \cdot v_{\text{tramo\_hist}}$$
+   - Se acota $v_{\text{eff}}$ a un rango operativo urbano realista (ej. piso de $5\text{ km/h}$ en congestión severa y techo de $45\text{ km/h}$) para evitar explosiones de ETA o estimaciones optimistas irreales.
+   - Si el corredor tiene paradas frecuentes aprendidas en T003 entre el camión y el usuario, se suma una penalización fija estimada por parada intermedia (ej. $20\text{ s}$ por punto de detención histórico).
+   - Se expresa como **rango acotado** cuando la dispersión o tráfico varía (ej. `6–9 min`) en lugar de una cifra falsa al segundo.
+   - Si el grupo pasa a estado `stale` (>30 s sin pings nuevos, <3 min), se congela la última proyección marcándola como *"Último dato hace X min"* sin extrapolar avance ciego.
+
+### 2. Respaldo con datos históricos y avistamientos (cuando no hay nadie a bordo)
+
+Cuando no hay grupos `live` ni `ambiguous` publicables para la ruta:
+
+1. **Modelo de frecuencia histórica ("suele pasar cada X minutos"):**
+   - A partir de trayectos históricos acumulados en T003 por ruta, sentido y bloque horario (ej. hora pico laboral vs. fin de semana), se calcula la mediana del intervalo entre pasos consecutivos ($\Delta t_{\text{mediana}}$) y el rango intercuartílico ($P_{25}$–$P_{75}$).
+   - Si existen pocos datos históricos (arranque en frío, $<10$ pasos observados en esa franja), se muestra *"Sin datos de frecuencia suficientes en este horario"* en lugar de inventar un intervalo.
+2. **Aporte de avistamientos puntuales ("Acaba de pasar" de T004):**
+   - Si existe un reporte validado o reciente de `"Acaba de pasar"` aguas arriba y el usuario está adelante en el corredor, puede mostrarse como *"Visto pasar en [zona] hace X min"* sin presentarlo como posición GPS continua.
+
+### 3. Diferenciación clara ante el usuario (Reglas de UI)
+
+Para evitar que el usuario confunda una proyección estadística con un camión rastreado en tiempo real:
+
+| Modo | Indicador visual | Texto obligatorio | Dato mostrado |
+| :--- | :--- | :--- | :--- |
+| **En vivo (`live`)** | Badge verde sólido + punto pulsante | `En vivo • N reportes a bordo` | Distancia en corredor (`1.4 km`) y ETA (`5–7 min`). |
+| **Dato reciente (`stale` < 3 min)** | Badge ámbar | `Señal interrumpida • hace X min` | Última distancia conocida; sin cuenta regresiva automática. |
+| **Avistamiento (`JUST_PASSED`)** | Badge azul/gris informativo | `Avistamiento reportado • hace X min` | Zona del reporte, sin simular movimiento en vivo. |
+| **Respaldo histórico** | Badge gris neutro (sin punto pulsante) | `Estimación histórica (sin unidades en vivo)` | `"Suele pasar cada 12–18 min en este horario"`. Nunca mostrar distancia exacta en km ni ETA como si hubiera GPS. |
+| **Sin datos (arranque en frío)** | Badge gris claro | `Sin señal en vivo ni historial suficiente` | Invitación a reportar si el usuario ve o aborda la unidad. |
+
+### Nota sobre estado en código
+
+En `BusRoute.kt` (`loadRoutesFromAssets`) y `HomeScreen.kt`, los campos `estimatedMinutes`, `distanceKm` y `hasLiveSignal` contienen actualmente valores estáticos de maqueta local; al conectar el backend (futura infraestructura), deberán poblarse exclusivamente según la tabla de estados anterior y nunca exhibir valores de respaldo como si fueran `hasLiveSignal = true`.
+---
 

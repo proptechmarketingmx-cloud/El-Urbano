@@ -47,7 +47,7 @@
   - Depende de: ninguna.
   - Obstáculos: los letreros no son uniformes; el usuario puede equivocarse; reportar debe tomar segundos.
   - Terminado cuando: se documenta el flujo de reporte y cómo se combina con la detección de T001.
-- T005 - Estimación de distancia y tiempo de llegada.
+- [✅] T005 - Estimación de distancia y tiempo de llegada.
   - Descripción: calcular a qué distancia y en cuántos minutos llega un camión a la parada del usuario.
   - Depende de: T002, T003.
   - Obstáculos: puede no haber nadie a bordo; el tráfico cambia; los datos en vivo y los históricos tienen confiabilidad distinta.
