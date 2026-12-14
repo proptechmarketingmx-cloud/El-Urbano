@@ -254,3 +254,10 @@ solucion: Se integró el catálogo oficial de 15 rutas públicas de Coatzacoalco
 - **tipo**: PROPUESTA
 - **solucion**: Se proponen 4 nuevas tareas de infraestructura: T012 (Firebase), T013 (Room + WorkManager offline), T014 (OSMDroid mapas), y T015 (Foreground Service).
 ---
+---
+- **agent_id**: agente-datos-01
+- **timestamp**: 2026-12-14 16:42:34 UTC
+- **tarea**: T004
+- **tipo**: ACK
+- **solucion**: Reclamo de T004: implementar un flujo de reporte activo de ruta en pocos toques, integrado con el catálogo y con consentimiento explícito para compartir ubicación.
+---
