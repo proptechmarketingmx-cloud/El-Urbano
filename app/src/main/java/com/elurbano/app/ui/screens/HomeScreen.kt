@@ -21,18 +21,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import com.elurbano.app.model.BusRoute
+import com.elurbano.app.model.RouteReportType
+import com.elurbano.app.model.TrustProfile
+import com.elurbano.app.model.TrustScoreStore
 import com.elurbano.app.model.loadRoutesFromAssets
-
-private enum class RouteReportType(val label: String) {
-    ON_BOARD("Voy a bordo"),
-    JUST_PASSED("Acaba de pasar")
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen() {
     val context = LocalContext.current
+    val trustScoreStore = remember(context) { TrustScoreStore(context) }
+    var trustProfile by remember { mutableStateOf(trustScoreStore.load()) }
+    var trustClock by remember { mutableStateOf(System.currentTimeMillis()) }
     val allRoutes = remember { loadRoutesFromAssets(context) }
     var searchQuery by remember { mutableStateOf("") }
     var isTravelingInBus by remember { mutableStateOf(false) }
@@ -41,6 +43,16 @@ fun HomeScreen() {
     var showReportModal by remember { mutableStateOf(false) }
     var userReportSuccessMessage by remember { mutableStateOf<String?>(null) }
     var routesState by remember { mutableStateOf(allRoutes) }
+    val reportBlocked = trustProfile.isTemporarilyBlocked(trustClock)
+
+    LaunchedEffect(trustProfile.blockedUntilMillis) {
+        val remainingMillis = trustProfile.blockedUntilMillis - System.currentTimeMillis()
+        if (trustProfile.score < 20 && remainingMillis > 0) {
+            delay(remainingMillis)
+            trustProfile = trustScoreStore.load()
+            trustClock = System.currentTimeMillis()
+        }
+    }
 
     val filteredRoutes = remember(searchQuery, routesState) {
         if (searchQuery.isBlank()) {
@@ -91,10 +103,16 @@ fun HomeScreen() {
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { showReportModal = true },
+                onClick = {
+                    if (reportBlocked) {
+                        userReportSuccessMessage = "Reportes pausados temporalmente por el puntaje de confianza."
+                    } else {
+                        showReportModal = true
+                    }
+                },
                 icon = { Icon(Icons.Default.AddLocation, contentDescription = null) },
-                text = { Text("Reportar Camión") },
-                containerColor = MaterialTheme.colorScheme.primary,
+                text = { Text(if (reportBlocked) "Reportes pausados" else "Reportar camión") },
+                containerColor = if (reportBlocked) Color(0xFF64748B) else MaterialTheme.colorScheme.primary,
                 contentColor = Color.White
             )
         }
@@ -124,6 +142,8 @@ fun HomeScreen() {
                     }
                 }
             }
+
+            TrustScoreSummary(trustProfile, reportBlocked)
 
             // Sensor Trip Status Card (T001)
             SensorTripStatusCard(
@@ -217,9 +237,16 @@ fun HomeScreen() {
                 items(filteredRoutes, key = { it.id }) { route ->
                     RouteCardItem(
                         route = route,
+                        reportEnabled = !reportBlocked,
                         onReportThisRoute = {
-                            userReportSuccessMessage =
-                                "Reporte local: indicaste que ${route.letrero} acaba de pasar. No se compartió ubicación."
+                            val currentProfile = trustScoreStore.load()
+                            trustProfile = currentProfile
+                            trustClock = System.currentTimeMillis()
+                            userReportSuccessMessage = if (currentProfile.isTemporarilyBlocked(trustClock)) {
+                                "Reportes pausados temporalmente por el puntaje de confianza."
+                            } else {
+                                "Reporte de ${route.letrero} recibido y pendiente de validación cruzada. No se compartió ubicación."
+                            }
                         }
                     )
                 }
@@ -234,13 +261,48 @@ fun HomeScreen() {
             onDismiss = { showReportModal = false },
             onSendReport = { selectedRoute, reportType ->
                 showReportModal = false
-                if (reportType == RouteReportType.ON_BOARD) {
-                    manuallyConfirmedRoute = selectedRoute
+                val currentProfile = trustScoreStore.load()
+                trustProfile = currentProfile
+                trustClock = System.currentTimeMillis()
+                if (currentProfile.isTemporarilyBlocked(trustClock)) {
+                    userReportSuccessMessage = "Reportes pausados temporalmente por el puntaje de confianza."
+                } else {
+                    if (reportType == RouteReportType.ON_BOARD) {
+                        manuallyConfirmedRoute = selectedRoute
+                    }
+                    userReportSuccessMessage =
+                        "Reporte '${reportType.label}' para ${selectedRoute.letrero}, pendiente de validación cruzada. No se compartió ubicación."
                 }
-                userReportSuccessMessage =
-                    "Reporte local '${reportType.label}' para ${selectedRoute.letrero}. No se compartió ubicación."
             }
         )
+    }
+}
+
+@Composable
+private fun TrustScoreSummary(profile: TrustProfile, reportBlocked: Boolean) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Confianza de reportes", fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (reportBlocked) "Pausa temporal activa" else "Los reportes esperan validación cruzada",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (reportBlocked) Color(0xFFB91C1C) else Color(0xFF64748B)
+                )
+            }
+            Text("${profile.score}/100", fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -333,6 +395,7 @@ fun SensorTripStatusCard(
 @Composable
 fun RouteCardItem(
     route: BusRoute,
+    reportEnabled: Boolean = true,
     onReportThisRoute: () -> Unit
 ) {
     Card(
@@ -425,6 +488,7 @@ fun RouteCardItem(
 
                 OutlinedButton(
                     onClick = onReportThisRoute,
+                    enabled = reportEnabled,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     modifier = Modifier.height(32.dp)
                 ) {

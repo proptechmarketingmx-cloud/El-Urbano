@@ -293,3 +293,35 @@ T004 queda documentada e integrada con la ruta sugerida por T001. El envío remo
 - **tipo**: ACK
 - **solucion**: Reclamo de T008: implementar validación cruzada de reportes y Trust Score acotado, con bloqueo temporal por bajo puntaje y límites claros para el prototipo local.
 ---
+---
+- **agent_id**: agente-datos-01
+- **timestamp**: 2026-12-14 16:49:27 UTC
+- **tarea**: T008
+- **tipo**: RESULTADO_FINAL
+- **solucion**: Se implementó la política de validación cruzada y Trust Score 0-100, con controles contra votos duplicados, aplicación idempotente del puntaje y pausa temporal de reportes bajo 20.
+
+### Reglas de coincidencia
+
+- Una evidencia solo puede evaluarse si incluye un `clusterId` efímero producido por la agrupación de T002, además de ID de reporte, ruta, tipo y hora. Sin cluster verificable el resultado permanece pendiente; no se agrupan camiones solo por coincidir en la ruta y hora.
+- Los votos deben referirse al mismo reporte, ruta, tipo y cluster, caer dentro de una ventana de 3 minutos y llegar mientras el reporte tenga menos de 5 minutos.
+- Se cuentan como independientes solo tokens de validadores distintos al autor. Votos repetidos del mismo token cuentan una vez y prevalece su voto más reciente.
+- Se valida o contradice únicamente con al menos dos votos independientes y una mayoría estricta. Empates, falta de consenso o reportes caducos quedan pendientes y no cambian el puntaje.
+
+### Trust Score y bloqueo
+
+- El puntaje inicia en 50, se limita al intervalo 0-100, suma 5 por un reporte validado y resta 10 por uno contradicho.
+- Cada resultado se aplica una sola vez por ID de reporte; se mantienen hasta 500 IDs procesados para impedir duplicados recientes.
+- Un puntaje menor que 20 pausa nuevos reportes durante 30 minutos. Al vencer el plazo se permite reportar de nuevo; cada nuevo resultado se vuelve a evaluar. Un puntaje de exactamente 20 no bloquea.
+- El puntaje y el plazo se guardan en preferencias privadas locales y la pantalla muestra el estado y bloquea los controles de reporte durante la pausa.
+- Los reportes creados por T004 permanecen pendientes hasta recibir validación cruzada; no suben ni bajan el puntaje por sí mismos.
+
+### Privacidad y límite de autoridad
+
+La lógica no lee ni transmite coordenadas GPS ni IDs de dispositivo. Los campos `reporterToken` y `clusterId` son entradas opacas de la política; el módulo no genera identificadores de hardware. Un hash de identificador seguiría siendo seudónimo, no anonimización. Como Firebase aún no está integrado, preferencias y puntuación local pueden ser manipuladas o reiniciadas y no deben usarse para autorizar datos públicos. La validación autoritativa, control de duplicados entre dispositivos y entrega de votos requieren integración segura de backend en T012; hasta entonces las señales solo son locales y pendientes.
+
+### Validación
+
+Se añadieron pruebas unitarias para incremento y decremento, límites 0/100, idempotencia, pausa por debajo de 20, límite exacto de 20, dos validadores independientes, deduplicación y consenso contradictorio. El análisis de Kotlin no reportó diagnósticos y `git diff --check` pasó. No fue posible ejecutar `test` ni compilar Android porque este entorno no tiene Gradle y el proyecto no incluye `gradlew`.
+
+T008 queda implementada como política local integrada con el reporte T004; la operación multiusuario y autoritativa queda claramente pendiente de T012.
+---
