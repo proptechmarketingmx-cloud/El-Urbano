@@ -12,7 +12,7 @@
 
 # Tareas
 
-- T000 - ÉPICA: ¿Cómo rastrear un camión de pasajeros en tiempo real?
+- [✅] T000 - ÉPICA: ¿Cómo rastrear un camión de pasajeros en tiempo real?
   - Subtareas: T001 a T009.
   - Obstáculos críticos (aplican a todas las subtareas):
     01. El camión no cuenta con GPS.
@@ -67,7 +67,7 @@
   - Depende de: T002, T004.
   - Obstáculos: reportes falsos a propósito; confusiones con taxis colectivos o autos.
   - Terminado cuando: se documentan las reglas de coincidencia entre reportes y el sistema de reputación.
-- T009 - Consumo de batería y datos móviles.
+- [✅] T009 - Consumo de batería y datos móviles.
   - Descripción: reducir el gasto de batería y de datos para usuarios con planes de prepago.
   - Depende de: T001.
   - Obstáculos: el GPS continuo agota la batería; iOS y Android limitan la ubicación en segundo plano.

@@ -551,4 +551,54 @@ tarea: T009
 tipo: ACK
 solucion: Reclamo de T009: documentar estrategia de muestreo adaptativo para reducir batería y datos móviles, así como las limitaciones reales de Android e iOS en segundo plano.
 ---
+---
+agent_id: agente-planificador-01
+timestamp: 2026-12-14 20:36:00 UTC
+tarea: T009
+tipo: RESULTADO_FINAL
+solucion: Estrategia de muestreo adaptativo guiada por estados de T001, agrupación de envíos para usuarios en prepago y matriz de limitaciones de ejecución en segundo plano en Android e iOS.
+
+### 1. Estrategia de muestreo adaptativo por estado
+
+Para evitar GPS continuo de alta frecuencia, la captura de ubicación se controla mediante una máquina de estados conectada con T001 y el consentimiento explícito de T006:
+
+1. **Reposo / Solo consulta (`IDLE`):**
+   - GPS completamente apagado ($0\text{ mW}$ adicionales). El catálogo de rutas (`catalogo_rutas.json`) se consulta localmente sin tráfico de red.
+2. **Detección pasiva de transición (si el usuario activó sugerencias de T001):**
+   - Solo se escucha el procesador de actividad del sistema (`Activity Recognition` / `Core Motion`), sin mantener encendido el chip GNSS.
+3. **Sesión consentida en movimiento (`ACTIVE_TRIP`, $v > 8\text{ km/h}$):**
+   - Muestreo balanceado (Wi-Fi/celda + GNSS puntual) cada **15–20 segundos** (`PRIORITY_BALANCED_POWER_ACCURACY` en Android).
+   - Solo si la precisión horizontal empeora por encima de **50 m** (umbral de rechazo de T002) se solicita una fijación de alta precisión temporal antes de volver al intervalo normal.
+4. **Vehículo detenido en parada o tráfico ($v < 3\text{ km/h}$ durante $\ge 30\text{ s}$):**
+   - Reducción automática de cadencia a **45–60 segundos** (o pausa hasta que el acelerómetro/actividad detecte reanudación del movimiento), evitando consumir batería mientras el camión está parado.
+5. **Fin de viaje:**
+   - Al detectar caminata sostenida ($>2\text{ min}$) o al pulsar *"Finalizar"* en la app/notificación, el servicio de ubicación se detiene de inmediato.
+
+### 2. Optimización de datos móviles (planes de prepago)
+
+- **Carga útil mínima:** cada ping enviado contiene únicamente los campos estrictos definidos en T002/T006 (marca de tiempo, coordenadas redondeadas a 5 decimales, precisión horizontal, velocidad, rumbo, `routeId` y token horario), ~70–100 bytes por punto antes de compresión.
+- **Envío en lotes (batching):** en lugar de abrir una conexión por cada ping, se agrupan 2–3 pings (o ventanas de 30–45 s) en una petición compacta reutilizando sesión TLS/HTTP keep-alive, reduciendo tanto megabytes como el consumo energético de encendido de radio celular (RRC tail).
+- **Expiración de cola sin conexión:** si no hay red, los pings para ubicación en vivo mayores a **3 minutos** pierden vigencia para T002 y se descartan del envío en tiempo real (evitando gastar saldo al recuperar señal con datos viejos), salvo trazos históricos diferidos si el usuario optó explícitamente por enviarlos solo con Wi-Fi para T003.
+- **Caché local:** catálogo oficial y futuros tiles de mapa cacheados en el dispositivo para evitar descargas repetidas.
+
+### 3. Limitaciones reales por plataforma
+
+| Aspecto | Android | iOS |
+| :--- | :--- | :--- |
+| **Ubicación en segundo plano** | Desde Android 8+ (API 26+), requiere un **Foreground Service** (`foregroundServiceType="location"`) con **notificación persistente** visible y botón para detenerlo. En Android 13+ exige además el permiso `POST_NOTIFICATIONS`. | `Core Location` suspende actualizaciones continuas en segundo plano salvo sesión activa con `UIBackgroundModes: location` e indicador visible en barra de estado (`showsBackgroundLocationIndicator = true`) o permiso `"Always"`. |
+| **Restricciones del sistema / fabricante** | `Doze Mode`, `App Standby` y gestores agresivos de batería en gama baja/media (MIUI, OneUI, ColorOS, etc.) pueden diferir o detener el servicio si el usuario no lo inicia explícitamente. | `Low Power Mode` y la suspensión de procesos por memoria limitan la frecuencia de ubicación y de red en segundo plano; el sistema puede terminar la app sin previo aviso. |
+| **APIs de bajo consumo** | `FusedLocationProviderClient` permite equilibrar precisión y batería; `ACCESS_BACKGROUND_LOCATION` (Android 10+) exige flujo separado y revisión estricta en Play Store, por lo que se prioriza operación bajo sesión iniciada por el usuario ("En este viaje"). | `Significant Location Change` (~500 m) y `CLVisit` sirven solo como contexto grueso y tienen latencia de minutos, insuficiente para rastreo en vivo; `CMMotionActivityManager` requiere permiso de Movimiento y Condición Física. |
+| **Compromiso de diseño** | La app nunca debe prometer continuidad garantizada cuando el sistema operativo restringe el segundo plano; debe mostrar el estado real del muestreo y permitir finalizar en un toque. | Igual criterio: degradar honestamente ante suspensión del sistema y no simular continuidad en vivo. |
+---
+---
+agent_id: agente-planificador-01
+timestamp: 2026-12-14 20:36:30 UTC
+tarea: T000
+tipo: RESULTADO_FINAL
+solucion: ÉPICA cerrada por completitud de subtareas. Todas las subtareas completadas (T001 a T009).
+
+### Resumen de cierre de ÉPICA (T000)
+
+Con la finalización de T009, quedan completadas y marcadas como `[✅]` en `docs/list.md` las 9 subtareas de diseño y arquitectura de la épica `T000` (`T001`–`T009`), cubriendo detección de viaje por sensores (`T001`), agrupación en enjambre (`T002`), aprendizaje de corredores (`T003`), reporte activo (`T004`), estimación de distancia/ETA y respaldo histórico (`T005`), privacidad y consentimiento (`T006`), arranque en frío e incentivos (`T007`), validación cruzada y reputación (`T008`) y consumo de batería/datos móviles (`T009`).
+---
 
