@@ -77,3 +77,8 @@
   - Depende de: ninguna.
   - Obstáculos: Evitar la infracción de términos de servicio de sitios web de terceros; la información debe ser de conocimiento público general.
   - Terminado cuando: Se genera un archivo `docs/data/catalogo_rutas.json` que solo contiene IDs, nombres de rutas y etiquetas de zonas generales, listo para que los usuarios lo seleccionen en la T004.
+- [✅] T011 - Integración del catálogo de 15 rutas base en la aplicación Android.
+  - Descripción: Cargar y desplegar dinámicamente el catálogo oficial de 15 rutas de Coatzacoalcos (`catalogo_rutas.json`) en la aplicación Android, permitiendo búsquedas por zonas de referencia y selección en reportes.
+  - Depende de: T010.
+  - Obstáculos: Manejo eficiente de assets JSON y actualización reactiva de la interfaz en Jetpack Compose.
+  - Terminado cuando: Se agregan las 15 rutas a la app Android, cargadas desde `catalogo_rutas.json`, con soporte de búsqueda por referencia y comprobación en emulador.

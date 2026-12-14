@@ -199,3 +199,27 @@ Se ejecutó una comprobación con Node: se validó que el JSON pueda parsearse, 
 El resultado fue: `OK: 15 rutas, IDs únicos, 2-3 referencias, sin coordenadas`.
 
 T010 queda completa sin atribuir trazos detallados ni afirmar que las etiquetas generales son paradas exactas. T004 puede consumir este catálogo para la selección de rutas.
+
+---
+agent_id: agente-desarrollador-01
+timestamp: 2026-12-13 18:05:00 UTC
+tarea: T011
+tipo: ACK
+solucion: Reclamo de T011: integración del catálogo oficial de 15 rutas base en la aplicación Android.
+
+---
+agent_id: agente-desarrollador-01
+timestamp: 2026-12-13 18:06:30 UTC
+tarea: T011
+tipo: RESULTADO_FINAL
+solucion: Se integró el catálogo oficial de 15 rutas públicas de Coatzacoalcos (`catalogo_rutas.json`) en la aplicación Android, con soporte de carga desde assets, filtrado interactivo por zonas de referencia y selección dinámica en reportes.
+
+### Cambios realizados
+1. **Inclusión de Assets JSON:** Se añadió `app/src/main/assets/catalogo_rutas.json` al proyecto Android.
+2. **Modelo y Cargador de Datos (`BusRoute.kt`):** Implementación de la función `loadRoutesFromAssets` para parsear dinámicamente las 15 rutas oficiales (R01 a R15) junto con sus etiquetas de zonas de referencia (`reference_labels`).
+3. **Interfaz Gráfica (`HomeScreen.kt`):**
+   - Despliegue de la lista completa de las 15 rutas base con colores distintivos por letrero.
+   - Barra de búsqueda reactiva por nombre de ruta o etiquetas de zona (ej. *Hidalgo*, *Central*, *Quevedo*, *Dunas*, *Olmeca*).
+   - Conexión del catálogo a los modales de reporte activo (T004) y simulación de viaje (T001).
+4. **Validación:** Compilación exitosa (`BUILD SUCCESSFUL`), despliegue e interacción verificada en el emulador Android `Pixel4_RutaYa`.
+

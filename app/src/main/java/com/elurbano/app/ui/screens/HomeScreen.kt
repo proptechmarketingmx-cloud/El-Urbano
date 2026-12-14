@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,20 +17,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.elurbano.app.model.BusRoute
-import com.elurbano.app.model.sampleRoutes
+import com.elurbano.app.model.loadRoutesFromAssets
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen() {
-    var routes by remember { mutableStateOf(sampleRoutes) }
+    val context = LocalContext.current
+    val allRoutes = remember { loadRoutesFromAssets(context) }
+    var searchQuery by remember { mutableStateOf("") }
     var isTravelingInBus by remember { mutableStateOf(false) }
     var currentDetectedRoute by remember { mutableStateOf<BusRoute?>(null) }
     var showReportModal by remember { mutableStateOf(false) }
     var userReportSuccessMessage by remember { mutableStateOf<String?>(null) }
+    var routesState by remember { mutableStateOf(allRoutes) }
+
+    val filteredRoutes = remember(searchQuery, routesState) {
+        if (searchQuery.isBlank()) {
+            routesState
+        } else {
+            routesState.filter { route ->
+                route.name.contains(searchQuery, ignoreCase = true) ||
+                route.letrero.contains(searchQuery, ignoreCase = true) ||
+                route.referenceLabels.any { it.contains(searchQuery, ignoreCase = true) }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -43,7 +60,7 @@ fun HomeScreen() {
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Coatzacoalcos • Minatitlán • Allende",
+                            text = "Catálogo Oficial (15 Rutas Coatzacoalcos)",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.Gray
                         )
@@ -52,14 +69,10 @@ fun HomeScreen() {
                 actions = {
                     IconButton(onClick = {
                         isTravelingInBus = !isTravelingInBus
-                        if (isTravelingInBus) {
-                            currentDetectedRoute = routes.first()
-                        } else {
-                            currentDetectedRoute = null
-                        }
+                        currentDetectedRoute = if (isTravelingInBus) filteredRoutes.firstOrNull() else null
                     }) {
                         Icon(
-                            imageVector = if (isTravelingInBus) Icons.Default.DirectionsBus else Icons.Default.DirectionsWalk,
+                            imageVector = if (isTravelingInBus) Icons.Default.DirectionsBus else Icons.AutoMirrored.Filled.DirectionsWalk,
                             contentDescription = "Simular sensores T001",
                             tint = if (isTravelingInBus) Color(0xFF10B981) else Color.Gray
                         )
@@ -106,15 +119,41 @@ fun HomeScreen() {
                 }
             }
 
+            // Sensor Trip Status Card (T001)
             SensorTripStatusCard(
                 isTravelingInBus = isTravelingInBus,
                 detectedRoute = currentDetectedRoute,
                 onToggleSimulation = {
                     isTravelingInBus = !isTravelingInBus
-                    currentDetectedRoute = if (isTravelingInBus) routes.first() else null
+                    currentDetectedRoute = if (isTravelingInBus) filteredRoutes.firstOrNull() else null
                 }
             )
 
+            // Search Bar for Routes and Reference Zones
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                placeholder = { Text("Buscar ruta o zona (ej. Hidalgo, Quevedo, Dunas...)") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Clear, contentDescription = "Limpiar")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = Color.White,
+                    focusedContainerColor = Color.White
+                )
+            )
+
+            // Section Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -123,33 +162,34 @@ fun HomeScreen() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Rutas Cercanas en Vivo",
+                    text = "Catálogo Base de Rutas (T010 / T011)",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
                 )
                 Text(
-                    text = "${routes.size} activas",
+                    text = "${filteredRoutes.size} de ${allRoutes.size}",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF64748B)
                 )
             }
 
+            // Route List (15 routes from catalogo_rutas.json)
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 80.dp)
             ) {
-                items(routes) { route ->
+                items(filteredRoutes, key = { it.id }) { route ->
                     RouteCardItem(
                         route = route,
                         onReportThisRoute = {
-                            routes = routes.map {
+                            routesState = routesState.map {
                                 if (it.id == route.id) it.copy(
                                     activeBusesCount = it.activeBusesCount + 1,
                                     estimatedMinutes = maxOf(1, it.estimatedMinutes - 2),
                                     hasLiveSignal = true
                                 ) else it
                             }
-                            userReportSuccessMessage = "¡Gracias! Reportaste el camión '${route.letrero}'"
+                            userReportSuccessMessage = "¡Gracias! Reportaste el camión '${route.letrero}' (${route.name})"
                         }
                     )
                 }
@@ -159,11 +199,11 @@ fun HomeScreen() {
 
     if (showReportModal) {
         ReportModalDialog(
-            routes = routes,
+            routes = routesState,
             onDismiss = { showReportModal = false },
             onSendReport = { selectedRoute, reportType ->
                 showReportModal = false
-                routes = routes.map {
+                routesState = routesState.map {
                     if (it.id == selectedRoute.id) it.copy(
                         activeBusesCount = it.activeBusesCount + 1,
                         hasLiveSignal = true,
@@ -243,7 +283,7 @@ fun SensorTripStatusCard(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Velocidad promedio: 28 km/h • Patrón de paradas detectado",
+                        text = "Ruta: ${detectedRoute.name} • Velocidad: 28 km/h",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF059669)
                     )
@@ -252,7 +292,7 @@ fun SensorTripStatusCard(
 
             if (!isTravelingInBus) {
                 Text(
-                    text = "El teléfono usa acelerómetro y velocidad para detectar cuándo abordas un camión automáticamente (T001).",
+                    text = "Detección de viaje mediante sensores (T001) sincronizada con el catálogo oficial T010/T011.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF64748B),
                     modifier = Modifier.padding(top = 4.dp)
@@ -287,7 +327,7 @@ fun RouteCardItem(
                     Text(
                         text = route.letrero,
                         fontWeight = FontWeight.Black,
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         color = Color(route.letreroTextColorHex),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )
@@ -297,11 +337,11 @@ fun RouteCardItem(
                     Text(
                         text = "${route.estimatedMinutes} min",
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
                         color = Color(0xFF1E88E5)
                     )
                     Text(
-                        text = "${route.distanceKm} km de distancia",
+                        text = "${String.format("%.1f", route.distanceKm)} km de distancia",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF64748B)
                     )
@@ -311,19 +351,25 @@ fun RouteCardItem(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = route.name,
+                text = "${route.id} • ${route.name}",
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 color = Color(0xFF1E293B)
             )
 
-            Text(
-                text = "${route.origin} ➔ ${route.destination}",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF64748B)
-            )
+            Row(
+                modifier = Modifier.padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                route.referenceLabels.forEach { label ->
+                    SuggestionChip(
+                        onClick = {},
+                        label = { Text(label, fontSize = 11.sp) }
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             HorizontalDivider(color = Color(0xFFF1F5F9))
 
@@ -382,35 +428,30 @@ fun ReportModalDialog(
         text = {
             Column {
                 Text(
-                    text = "Selecciona el letrero del camión que ves o abordaste:",
+                    text = "Selecciona una de las 15 rutas oficiales:",
                     style = MaterialTheme.typography.bodyMedium
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                routes.forEach { route ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { selectedRoute = route }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = (route.id == selectedRoute.id),
-                            onClick = { selectedRoute = route }
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Surface(
-                            color = Color(route.letreroBgColorHex),
-                            shape = RoundedCornerShape(4.dp)
+                LazyColumn(modifier = Modifier.height(200.dp)) {
+                    items(routes) { route ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedRoute = route }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
+                            RadioButton(
+                                selected = (route.id == selectedRoute.id),
+                                onClick = { selectedRoute = route }
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = route.letrero,
-                                fontWeight = FontWeight.Bold,
+                                text = "${route.id} - ${route.name}",
                                 fontSize = 13.sp,
-                                color = Color(route.letreroTextColorHex),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                fontWeight = if (route.id == selectedRoute.id) FontWeight.Bold else FontWeight.Normal
                             )
                         }
                     }
