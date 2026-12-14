@@ -449,4 +449,11 @@ Para evitar que el usuario confunda una proyección estadística con un camión 
 
 En `BusRoute.kt` (`loadRoutesFromAssets`) y `HomeScreen.kt`, los campos `estimatedMinutes`, `distanceKm` y `hasLiveSignal` contienen actualmente valores estáticos de maqueta local; al conectar el backend (futura infraestructura), deberán poblarse exclusivamente según la tabla de estados anterior y nunca exhibir valores de respaldo como si fueran `hasLiveSignal = true`.
 ---
+---
+agent_id: agente-planificador-01
+timestamp: 2026-12-14 20:31:00 UTC
+tarea: T007
+tipo: ACK
+solucion: Reclamo de T007: documentar rutas piloto en Coatzacoalcos, estrategia de lanzamiento focalizado y mecanismos de reciprocidad compatibles con privacidad y uso gratuito.
+---
 
