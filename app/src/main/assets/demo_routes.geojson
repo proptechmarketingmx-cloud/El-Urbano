@@ -1,0 +1,84 @@
+{
+  "type": "FeatureCollection",
+  "source_note": "Trazos de demostración aproximados en Coatzacoalcos para validar la UI de mapa (Fase 1). No representan trazos GPS auditados.",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "route_id": "R01",
+        "name": "Hidalgo – Central – Tesoro"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-94.4152, 18.1488],
+          [-94.4215, 18.1476],
+          [-94.4290, 18.1458],
+          [-94.4368, 18.1432],
+          [-94.4445, 18.1385],
+          [-94.4518, 18.1354],
+          [-94.4605, 18.1338],
+          [-94.4692, 18.1346]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "route_id": "R03",
+        "name": "Hidalgo – Juan Escutia – Puerto Esmeralda"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-94.4155, 18.1485],
+          [-94.4240, 18.1472],
+          [-94.4342, 18.1488],
+          [-94.4465, 18.1494],
+          [-94.4620, 18.1482],
+          [-94.4795, 18.1465],
+          [-94.4960, 18.1448],
+          [-94.5110, 18.1436]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "route_id": "R06",
+        "name": "Zaragoza – Central – Olmeca"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-94.4148, 18.1462],
+          [-94.4228, 18.1450],
+          [-94.4335, 18.1424],
+          [-94.4445, 18.1385],
+          [-94.4580, 18.1392],
+          [-94.4745, 18.1415],
+          [-94.4920, 18.1418],
+          [-94.5065, 18.1395]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "route_id": "R13",
+        "name": "Central – Dunas"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-94.4445, 18.1385],
+          [-94.4550, 18.1368],
+          [-94.4685, 18.1360],
+          [-94.4820, 18.1352],
+          [-94.4955, 18.1345],
+          [-94.5080, 18.1336]
+        ]
+      }
+    }
+  ]
+}
