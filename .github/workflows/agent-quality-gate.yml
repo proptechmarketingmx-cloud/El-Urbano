@@ -1,0 +1,143 @@
+name: Agent Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs-and-data-gate:
+    name: Docs, Data & Privacy Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check git diff whitespace and merge conflict markers
+        run: |
+          git diff --check
+          if grep -rnE '^(<<<<<<<|=======|>>>>>>>)' app/ docs/ gradle/ .github/; then
+            echo "ERROR: Unresolved merge conflict markers found."
+            exit 1
+          fi
+
+      - name: Validate route catalog, demo GeoJSON, and task logs consistency
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import sys
+
+          errors = []
+
+          # 1. Validate docs/data/catalogo_rutas.json and sync with Android asset
+          catalog_path = pathlib.Path("docs/data/catalogo_rutas.json")
+          asset_catalog_path = pathlib.Path("app/src/main/assets/catalogo_rutas.json")
+          catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+          asset_catalog = json.loads(asset_catalog_path.read_text(encoding="utf-8"))
+
+          if catalog != asset_catalog:
+              errors.append("app/src/main/assets/catalogo_rutas.json differs from docs/data/catalogo_rutas.json")
+
+          routes = catalog.get("routes", [])
+          if catalog.get("total_rutas") != 15 or len(routes) != 15:
+              errors.append(f"Expected 15 routes, got total_rutas={catalog.get('total_rutas')} len={len(routes)}")
+
+          seen_ids = set()
+          for route in routes:
+              rid = route.get("id", "")
+              if not rid or rid in seen_ids:
+                  errors.append(f"Duplicate or empty route id: {rid!r}")
+              seen_ids.add(rid)
+              labels = route.get("reference_labels", [])
+              if not (2 <= len(labels) <= 3):
+                  errors.append(f"Route {rid} must have 2-3 reference_labels, got {len(labels)}")
+              if "coordinates" in route:
+                  errors.append(f"Route {rid} must not include 'coordinates' (T010 restriction)")
+
+          # 2. Validate demo_routes.geojson
+          geojson_path = pathlib.Path("app/src/main/assets/demo_routes.geojson")
+          geojson = json.loads(geojson_path.read_text(encoding="utf-8"))
+          if geojson.get("type") != "FeatureCollection":
+              errors.append("demo_routes.geojson must be a FeatureCollection")
+          for idx, feature in enumerate(geojson.get("features", [])):
+              rid = (feature.get("properties") or {}).get("route_id", "")
+              geom = feature.get("geometry") or {}
+              coords = geom.get("coordinates") or []
+              if not rid or geom.get("type") != "LineString" or len(coords) < 2:
+                  errors.append(f"Invalid demo_routes.geojson feature at index {idx}")
+
+          # 3. Validate docs/list.md vs docs/logs.md consistency
+          list_text = pathlib.Path("docs/list.md").read_text(encoding="utf-8")
+          logs_text = pathlib.Path("docs/logs.md").read_text(encoding="utf-8")
+
+          completed_tasks = re.findall(r"^- \[✅\] (T\d{3})\b", list_text, flags=re.MULTILINE)
+          final_results = set()
+          blocks = re.split(r"(?m)^---\s*$", logs_text)
+          for block in blocks:
+              t_match = re.search(r"(?m)^(?:-\s*\*\*)?tarea(?:\*\*)?:\s*(T\d{3})\b", block)
+              k_match = re.search(r"(?m)^(?:-\s*\*\*)?tipo(?:\*\*)?:\s*(ACK|RESULTADO_FINAL|ERROR|PROPUESTA)\b", block)
+              if t_match and k_match and k_match.group(1) == "RESULTADO_FINAL":
+                  final_results.add(t_match.group(1))
+
+          missing_logs = [t for t in completed_tasks if t not in final_results]
+          if missing_logs:
+              errors.append(f"Tasks marked [✅] in docs/list.md without RESULTADO_FINAL in docs/logs.md: {missing_logs}")
+
+          # 4. Guard against unintended background location permission (T006/T009)
+          manifest_text = pathlib.Path("app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+          if "ACCESS_BACKGROUND_LOCATION" in manifest_text:
+              errors.append("ACCESS_BACKGROUND_LOCATION requires explicit architectural review (T006/T009)")
+
+          if errors:
+              for err in errors:
+                  print(f"ERROR: {err}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"OK: {len(routes)} routes, {len(geojson.get('features', []))} demo traces, {len(completed_tasks)} completed tasks verified.")
+          PY
+
+  android-build-and-test:
+    name: Android Unit Tests & Debug Build
+    runs-on: ubuntu-latest
+    needs: docs-and-data-gate
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Run unit tests and assemble debug APK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle -Dorg.gradle.java.home="$JAVA_HOME" testDebugUnitTest assembleDebug --no-daemon
+
+      - name: Upload test reports on failure or success
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
