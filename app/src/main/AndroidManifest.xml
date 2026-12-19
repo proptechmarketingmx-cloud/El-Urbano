@@ -8,14 +8,15 @@
          (La app actual no rastrea ubicación en segundo plano ni transmite GPS crudo, alineado con T006) -->
 
     <application
+        android:name=".ElUrbanoApplication"
         android:allowBackup="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.ElUrbano">
-        <!-- Meta-data de AdMob (ID de prueba) -->
+        <!-- Meta-data de AdMob administrada por manifestPlaceholders en app/build.gradle.kts -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="${ADMOB_APP_ID}" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

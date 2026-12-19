@@ -23,12 +23,20 @@ android {
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["ADMOB_APP_ID"] = "ca-app-pub-3940256099942544~3347511713"
+        }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            manifestPlaceholders["ADMOB_APP_ID"] =
+                providers.gradleProperty("ADMOB_APP_ID")
+                    .orElse(providers.environmentVariable("ADMOB_APP_ID"))
+                    .getOrElse("ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY")
         }
     }
     compileOptions {

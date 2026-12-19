@@ -40,14 +40,12 @@ import com.elurbano.app.model.COATZACOALCOS_REFERENCE_POINT
 import com.elurbano.app.model.GeoPointData
 import com.elurbano.app.model.loadDemoRouteTracesFromAssets
 import com.elurbano.app.ui.components.AdBanner
-import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
-import java.io.File
 
 private const val DEFAULT_MAP_ZOOM = 13.8
 private const val USER_GPS_ZOOM = 15.6
@@ -139,7 +137,6 @@ fun RouteTrackingScreen(
     }
 
     val mapView = remember(context) {
-        configureOsmdroid(context.applicationContext)
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
@@ -455,15 +452,6 @@ private fun TrackingBottomSheetCard(
             }
         }
     }
-}
-
-private fun configureOsmdroid(appContext: Context) {
-    val config = Configuration.getInstance()
-    config.userAgentValue = appContext.packageName
-    val basePath = File(appContext.cacheDir, "osmdroid").apply { mkdirs() }
-    val tileCache = File(basePath, "tiles").apply { mkdirs() }
-    config.osmdroidBasePath = basePath
-    config.osmdroidTileCache = tileCache
 }
 
 private fun updateTrackingMapOverlays(
