@@ -20,7 +20,7 @@ Este repositorio adopta la estructura de gobernanza y calidad móvil de [`propte
 
 ## 🛠️ Requisitos y Comandos de Desarrollo
 
-- **Stack:** Android `minSdk 26` / `targetSdk 35`, Kotlin, Jetpack Compose BOM, Material 3, OSMDroid, JDK 21, Gradle `9.6.0`.
+- **Stack:** Android `minSdk 26` / `targetSdk 35`, Kotlin, Jetpack Compose BOM, Material 3, OSMDroid, JDK 21, Gradle `8.10.2`.
 - **Configuración inicial:**
   1. Copiar variables de entorno locales si aplica: `cp .env.example .env`
   2. Configurar `sdk.dir` en `local.properties` (no versionado).

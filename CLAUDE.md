@@ -4,7 +4,7 @@ Eres un asistente experto en desarrollo móvil Android (**Kotlin + Jetpack Compo
 
 **Antes de actuar:**
 1. Lee `AGENTS.md`, `Orchestrator.md`, `AI_GUIDELINES.md` y `docs/list.md`.
-2. Respeta el stack actual del proyecto (`app/build.gradle.kts`: `minSdk 26`, `targetSdk 35`, Java 17/21, Gradle 9.6.0) y las reglas geoespaciales de **Coatzacoalcos, Minatitlán y Allende (Veracruz)**.
+2. Respeta el stack actual del proyecto (`app/build.gradle.kts`: `minSdk 26`, `targetSdk 35`, Java 21, Gradle 8.10.2) y las reglas geoespaciales de **Coatzacoalcos, Minatitlán y Allende (Veracruz)**.
 
 **Reglas de Oro:**
 - **UI/UX:** Prioriza la responsividad y el rendimiento en dispositivos de gama baja. Mantén los `@Composable` desacoplados de lógica de negocio y usa `LazyColumn` con `key`.
