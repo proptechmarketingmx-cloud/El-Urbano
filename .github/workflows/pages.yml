@@ -1,0 +1,127 @@
+name: Deploy Privacy Policy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/privacy_policy.md"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build static privacy policy HTML
+        run: |
+          python3 - <<'PY'
+          import html
+          import pathlib
+          import re
+
+          md_text = pathlib.Path("docs/privacy_policy.md").read_text(encoding="utf-8")
+          lines = md_text.splitlines()
+          body_parts = []
+          in_list = False
+
+          def format_inline(text: str) -> str:
+              escaped = html.escape(text)
+              escaped = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', escaped)
+              escaped = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", escaped)
+              escaped = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", escaped)
+              escaped = re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped)
+              return escaped
+
+          def close_list():
+              nonlocal in_list
+              if in_list:
+                  body_parts.append("</ul>")
+                  in_list = False
+
+          for raw in lines:
+              line = raw.strip()
+              if not line:
+                  close_list()
+                  continue
+              if line == "---":
+                  close_list()
+                  body_parts.append("<hr />")
+              elif line.startswith("### "):
+                  close_list()
+                  body_parts.append(f"<h3>{format_inline(line[4:])}</h3>")
+              elif line.startswith("## "):
+                  close_list()
+                  body_parts.append(f"<h2>{format_inline(line[3:])}</h2>")
+              elif line.startswith("# "):
+                  close_list()
+                  body_parts.append(f"<h1>{format_inline(line[2:])}</h1>")
+              elif line.startswith("- ") or re.match(r"^\d+\.\s+", line):
+                  if not in_list:
+                      body_parts.append("<ul>")
+                      in_list = True
+                  item = re.sub(r"^(-\s+|\d+\.\s+)", "", line)
+                  body_parts.append(f"<li>{format_inline(item)}</li>")
+              else:
+                  close_list()
+                  body_parts.append(f"<p>{format_inline(line)}</p>")
+
+          close_list()
+
+          page_html = f"""<!DOCTYPE html>
+          <html lang="es-MX">
+          <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1" />
+            <title>AVISO DE PRIVACIDAD — El Urbano</title>
+            <style>
+              body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.65; color: #0f172a; background: #f8fafc; margin: 0; padding: 24px 16px; }}
+              main {{ max-width: 780px; margin: 0 auto; background: #ffffff; padding: 32px; border-radius: 12px; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08); }}
+              h1 {{ color: #1e3a8a; font-size: 1.75rem; margin-top: 0; }}
+              h2 {{ color: #1e293b; font-size: 1.25rem; margin-top: 1.75rem; }}
+              h3 {{ color: #334155; font-size: 1.05rem; margin-top: 1.25rem; }}
+              hr {{ border: 0; border-top: 1px solid #e2e8f0; margin: 1.5rem 0; }}
+              code {{ background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }}
+              a {{ color: #1d4ed8; }}
+            </style>
+          </head>
+          <body>
+            <main>
+              {"".join(body_parts)}
+            </main>
+          </body>
+          </html>
+          """
+
+          out_dir = pathlib.Path("_site")
+          out_dir.mkdir(parents=True, exist_ok=True)
+          (out_dir / "privacy_policy.html").write_text(page_html, encoding="utf-8")
+          (out_dir / "index.html").write_text(page_html, encoding="utf-8")
+          PY
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

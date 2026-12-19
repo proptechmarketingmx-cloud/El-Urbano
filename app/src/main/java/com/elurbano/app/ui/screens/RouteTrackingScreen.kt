@@ -32,10 +32,14 @@ import androidx.core.os.CancellationSignal
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.elurbano.app.data.FirestoreReportRepository
+import com.elurbano.app.data.LiveRouteSignalState
+import com.elurbano.app.data.ReportRepository
 import com.elurbano.app.model.BusRoute
 import com.elurbano.app.model.COATZACOALCOS_REFERENCE_POINT
 import com.elurbano.app.model.GeoPointData
 import com.elurbano.app.model.loadDemoRouteTracesFromAssets
+import com.elurbano.app.ui.components.AdBanner
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
@@ -57,10 +61,17 @@ fun RouteTrackingScreen(
     reportBlocked: Boolean,
     userReportSuccessMessage: String?,
     onClearSuccessMessage: () -> Unit,
-    onOpenReportDialog: () -> Unit
+    onOpenReportDialog: () -> Unit,
+    reportRepository: ReportRepository? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val activeRepository = remember(context, reportRepository) {
+        reportRepository ?: FirestoreReportRepository(context.applicationContext)
+    }
+    val liveSignalState by remember(route.id, activeRepository) {
+        activeRepository.observeLiveReports(route.id)
+    }.collectAsState(initial = LiveRouteSignalState())
 
     val demoTraces = remember(context) { loadDemoRouteTracesFromAssets(context) }
     val routeTrace = remember(route.id, demoTraces) { demoTraces[route.id].orEmpty() }
@@ -186,114 +197,123 @@ fun RouteTrackingScreen(
             )
         }
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            AndroidView(
-                factory = { mapView },
-                modifier = Modifier.fillMaxSize()
-            )
-
-            Column(
+            Box(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
+                    .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color.White.copy(alpha = 0.95f),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier.clickable(onClick = requestUserLocation)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = if (isUsingRealLocation) Icons.Default.MyLocation else Icons.Default.Place,
-                            contentDescription = null,
-                            tint = if (isUsingRealLocation) Color(0xFF10B981) else Color(0xFF1E88E5),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (isUsingRealLocation) {
-                                "Ubicación GPS activa"
-                            } else {
-                                "Parada de referencia (toca para usar tu ubicación)"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFF1E293B)
-                        )
-                    }
-                }
+                AndroidView(
+                    factory = { mapView },
+                    modifier = Modifier.fillMaxSize()
+                )
 
-                locationNotice?.let { notice ->
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFFEF3C7),
-                        shadowElevation = 3.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { locationNotice = null }
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White.copy(alpha = 0.95f),
+                        shadowElevation = 4.dp,
+                        modifier = Modifier.clickable(onClick = requestUserLocation)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.LocationOff,
+                                imageVector = if (isUsingRealLocation) Icons.Default.MyLocation else Icons.Default.Place,
                                 contentDescription = null,
-                                tint = Color(0xFFB45309),
+                                tint = if (isUsingRealLocation) Color(0xFF10B981) else Color(0xFF1E88E5),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = notice,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF92400E)
+                                text = if (isUsingRealLocation) {
+                                    "Ubicación GPS activa"
+                                } else {
+                                    "Parada de referencia (toca para usar tu ubicación)"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color(0xFF1E293B)
                             )
                         }
                     }
-                }
 
-                userReportSuccessMessage?.let { msg ->
-                    ReportFeedbackBanner(message = msg, onClick = onClearSuccessMessage)
-                }
-            }
+                    locationNotice?.let { notice ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFFEF3C7),
+                            shadowElevation = 3.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { locationNotice = null }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.LocationOff,
+                                    contentDescription = null,
+                                    tint = Color(0xFFB45309),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = notice,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF92400E)
+                                )
+                            }
+                        }
+                    }
 
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    FloatingActionButton(
-                        onClick = requestUserLocation,
-                        containerColor = Color.White,
-                        contentColor = if (isUsingRealLocation) Color(0xFF10B981) else Color(0xFF1E88E5)
-                    ) {
-                        Icon(Icons.Default.MyLocation, contentDescription = "Mi ubicación")
+                    userReportSuccessMessage?.let { msg ->
+                        ReportFeedbackBanner(message = msg, onClick = onClearSuccessMessage)
                     }
                 }
 
-                TrackingBottomSheetCard(
-                    route = route,
-                    hasDemoTrace = routeTrace.isNotEmpty(),
-                    reportBlocked = reportBlocked,
-                    onOpenReportDialog = onOpenReportDialog,
-                    onBack = onBack
-                )
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        FloatingActionButton(
+                            onClick = requestUserLocation,
+                            containerColor = Color.White,
+                            contentColor = if (isUsingRealLocation) Color(0xFF10B981) else Color(0xFF1E88E5)
+                        ) {
+                            Icon(Icons.Default.MyLocation, contentDescription = "Mi ubicación")
+                        }
+                    }
+
+                    TrackingBottomSheetCard(
+                        route = route,
+                        hasDemoTrace = routeTrace.isNotEmpty(),
+                        liveSignalState = liveSignalState,
+                        reportBlocked = reportBlocked,
+                        onOpenReportDialog = onOpenReportDialog,
+                        onBack = onBack
+                    )
+                }
             }
+
+            AdBanner(modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -302,6 +322,7 @@ fun RouteTrackingScreen(
 private fun TrackingBottomSheetCard(
     route: BusRoute,
     hasDemoTrace: Boolean,
+    liveSignalState: LiveRouteSignalState,
     reportBlocked: Boolean,
     onOpenReportDialog: () -> Unit,
     onBack: () -> Unit
@@ -344,14 +365,33 @@ private fun TrackingBottomSheetCard(
                     )
                 }
 
+                val badgeContainerColor = when {
+                    liveSignalState.hasLiveSignal -> Color(0xFFDCFCE7)
+                    liveSignalState.isOfflineOrUnavailable -> Color(0xFFFEF3C7)
+                    else -> Color(0xFFF1F5F9)
+                }
+                val badgeTextColor = when {
+                    liveSignalState.hasLiveSignal -> Color(0xFF166534)
+                    liveSignalState.isOfflineOrUnavailable -> Color(0xFF92400E)
+                    else -> Color(0xFF475569)
+                }
+                val badgeText = when {
+                    liveSignalState.hasLiveSignal ->
+                        "En vivo • ${liveSignalState.activeReportsCount} reporte(s)"
+                    liveSignalState.isOfflineOrUnavailable ->
+                        "Modo local (sin conexión nube)"
+                    else ->
+                        "Sin reportes recientes"
+                }
+
                 Surface(
-                    color = Color(0xFFF1F5F9),
+                    color = badgeContainerColor,
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        text = "Sin reportes recientes",
+                        text = badgeText,
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFF475569),
+                        color = badgeTextColor,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )

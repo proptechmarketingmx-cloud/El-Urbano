@@ -92,3 +92,23 @@
   - Depende de: T016.
   - Obstáculos: Renderizado eficiente del mapa en dispositivos de gama baja; manejo de permisos de ubicación para centrar el mapa en el usuario; degradación elegante si no hay datos en vivo.
   - Terminado cuando: La pantalla de mapa se muestra correctamente al navegar desde la lista, centra la vista en la zona de la ruta seleccionada, muestra el marcador de posición del usuario y renderiza el panel inferior con los datos de la ruta y el CTA de reporte.
+- [✅] T020 - Publicación del Aviso de Privacidad en GitHub Pages.
+  - Descripción: Crear el archivo `docs/privacy_policy.md` con el aviso de privacidad adaptado a la LFPDPPP de México y configurar GitHub Pages mediante `.github/workflows/pages.yml`.
+  - Depende de: ninguna.
+  - Obstáculos: Confirmar habilitación de Source "GitHub Actions" en Settings → Pages del repositorio remoto.
+  - Terminado cuando: Existe `docs/privacy_policy.md` con [Responsable, Finalidad, Datos, Derechos ARCO, Vigencia] y workflow de publicación hacia `privacy_policy.html`.
+- [✅] T021 - Sincronización del campo `schema_version` entre el catálogo de docs y el asset de Android.
+  - Descripción: Verificar que `schema_version: "1.0"` sea idéntico entre `docs/data/catalogo_rutas.json` y `app/src/main/assets/catalogo_rutas.json`.
+  - Depende de: ninguna.
+  - Obstáculos: Ninguno.
+  - Terminado cuando: La validación `catalog == asset_catalog` en `.github/workflows/agent-quality-gate.yml` pasa sin errores.
+- [✅] T022 - Integración de Firebase Firestore y flujo de reporte en tiempo real (T004 + Backend).
+  - Descripción: Configurar Firebase Firestore y conectar `FirestoreReportRepository` en `HomeScreen.kt` y `RouteTrackingScreen.kt` enviando únicamente `routeId`, `reportType`, `hourlyPseudonym` y `timestamp` (sin GPS crudo).
+  - Depende de: T004, T006, T011, T020.
+  - Obstáculos: `app/google-services.json` pendiente de agregarse por el usuario; plugin `google-services` aplicado condicionalmente y fallback offline seguro documentado en `docs/firestore_rules.md`.
+  - Terminado cuando: `FirestoreReportRepository.kt`, pruebas unitarias, integración en `HomeScreen.kt` / `RouteTrackingScreen.kt` y `docs/firestore_rules.md` compilan y pasan pruebas unitarias.
+- [✅] T023 - Integración de Google AdMob con un banner inferior en la pantalla de mapa.
+  - Descripción: Integrar `play-services-ads` y mostrar un único banner (`AdBanner.kt`) en la parte inferior de `RouteTrackingScreen.kt`, fuera del área del mapa y debajo del Bottom Sheet, usando el ID de prueba durante desarrollo.
+  - Depende de: T017, T020.
+  - Obstáculos: Reemplazar App ID y Ad Unit ID de prueba por los de producción antes del release.
+  - Terminado cuando: Compilación exitosa y `AdBanner` integrado sin superponerse al mapa ni al panel inferior.

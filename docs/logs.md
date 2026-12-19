@@ -602,3 +602,59 @@ solucion: ÉPICA cerrada por completitud de subtareas. Todas las subtareas compl
 Con la finalización de T009, quedan completadas y marcadas como `[✅]` en `docs/list.md` las 9 subtareas de diseño y arquitectura de la épica `T000` (`T001`–`T009`), cubriendo detección de viaje por sensores (`T001`), agrupación en enjambre (`T002`), aprendizaje de corredores (`T003`), reporte activo (`T004`), estimación de distancia/ETA y respaldo histórico (`T005`), privacidad y consentimiento (`T006`), arranque en frío e incentivos (`T007`), validación cruzada y reputación (`T008`) y consumo de batería/datos móviles (`T009`).
 ---
 
+---
+agent_id: agente-desarrollador-01
+timestamp: 2026-12-19 04:55:00 UTC
+tarea: T020
+tipo: ACK
+solucion: Reclamo de T020 con aprobación humana para crear docs/privacy_policy.md (LFPDPPP) y .github/workflows/pages.yml.
+---
+---
+agent_id: agente-desarrollador-01
+timestamp: 2026-12-19 05:02:00 UTC
+tarea: T020
+tipo: RESULTADO_FINAL
+solucion: Creados docs/privacy_policy.md (Responsable: Proptech Marketing MX, correo: proptechmarketing.mx@gmail.com, Finalidad, Datos mínimos sin GPS crudo, Derechos ARCO y Vigencia) y .github/workflows/pages.yml para generar y desplegar privacy_policy.html en GitHub Pages. Nota: tras hacer push a main, verificar que Settings -> Pages tenga Source = GitHub Actions.
+---
+---
+agent_id: agente-desarrollador-01
+timestamp: 2026-12-19 05:02:10 UTC
+tarea: T021
+tipo: ACK
+solucion: Verificación de schema_version entre docs/data/catalogo_rutas.json y app/src/main/assets/catalogo_rutas.json.
+---
+---
+agent_id: agente-desarrollador-01
+timestamp: 2026-12-19 05:02:20 UTC
+tarea: T021
+tipo: RESULTADO_FINAL
+solucion: Confirmado schema_version "1.0" idéntico en ambos archivos mediante aserción Python (catalog == asset_catalog).
+---
+---
+agent_id: agente-desarrollador-01
+timestamp: 2026-12-19 05:03:00 UTC
+tarea: T022
+tipo: ACK
+solucion: Reclamo de T022 con aprobación humana para actualizar build.gradle.kts, app/build.gradle.kts y gradle/libs.versions.toml, creando FirestoreReportRepository.kt, docs/firestore_rules.md, pruebas unitarias y conexión en HomeScreen.kt y RouteTrackingScreen.kt.
+---
+---
+agent_id: agente-desarrollador-01
+timestamp: 2026-12-19 05:08:00 UTC
+tarea: T022
+tipo: RESULTADO_FINAL
+solucion: Implementado FirestoreReportRepository (sendReport y observeLiveReports) con LiveReportPayload estricto (routeId, reportType, hourlyPseudonym, timestamp; cero GPS crudo), activación condicional de com.google.gms.google-services cuando exista app/google-services.json, manejo offline seguro, integración asíncrona en HomeScreen.kt y RouteTrackingScreen.kt, reglas documentadas en docs/firestore_rules.md y pruebas unitarias en FirestoreReportRepositoryTest.kt.
+---
+---
+agent_id: agente-desarrollador-01
+timestamp: 2026-12-19 05:08:10 UTC
+tarea: T023
+tipo: ACK
+solucion: Reclamo de T023 con aprobación humana para agregar play-services-ads en app/build.gradle.kts, meta-data APPLICATION_ID de prueba en AndroidManifest.xml, AdBanner.kt e integración inferior en RouteTrackingScreen.kt.
+---
+---
+agent_id: agente-desarrollador-01
+timestamp: 2026-12-19 05:12:00 UTC
+tarea: T023
+tipo: RESULTADO_FINAL
+solucion: Agregada dependencia play-services-ads, meta-data com.google.android.gms.ads.APPLICATION_ID (ID de prueba), composable AdBanner.kt con ciclo de vida gestionado en DisposableEffect y banner de prueba ca-app-pub-3940256099942544/6300978111 ubicado en la parte inferior de RouteTrackingScreen.kt fuera del mapa y debajo del Bottom Sheet.
+---

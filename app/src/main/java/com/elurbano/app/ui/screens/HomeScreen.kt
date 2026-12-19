@@ -25,6 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.elurbano.app.data.FirestoreReportRepository
+import com.elurbano.app.data.ReportSendResult
 import com.elurbano.app.model.BusRoute
 import com.elurbano.app.model.PrivacyConsentStore
 import com.elurbano.app.model.RouteReportType
@@ -41,6 +44,8 @@ fun HomeScreen() {
     var showPrivacyDialog by remember { mutableStateOf(!hasConsentDecision) }
 
     val trustScoreStore = remember(context) { TrustScoreStore(context) }
+    val reportRepository = remember(context) { FirestoreReportRepository(context.applicationContext) }
+    val coroutineScope = rememberCoroutineScope()
     var trustProfile by remember { mutableStateOf(trustScoreStore.load()) }
     var trustClock by remember { mutableStateOf(System.currentTimeMillis()) }
 
@@ -104,8 +109,17 @@ fun HomeScreen() {
                 if (reportType == RouteReportType.ON_BOARD) {
                     manuallyConfirmedRoute = route
                 }
-                userReportSuccessMessage =
-                    "Reporte '${reportType.label}' para ${route.letrero}, pendiente de validación cruzada. No se compartió ubicación."
+                userReportSuccessMessage = "Enviando reporte '${reportType.label}' para ${route.letrero}..."
+                coroutineScope.launch {
+                    userReportSuccessMessage = when (reportRepository.sendReport(route.id, reportType)) {
+                        is ReportSendResult.SentToCloud ->
+                            "Reporte '${reportType.label}' enviado en tiempo real para ${route.letrero} (sin GPS)."
+                        is ReportSendResult.SavedLocallyOnly ->
+                            "Reporte '${reportType.label}' registrado localmente para ${route.letrero}. Sin conexión a la nube; no se compartió GPS."
+                        is ReportSendResult.Error ->
+                            "No se pudo enviar el reporte para ${route.letrero}. Intenta de nuevo."
+                    }
+                }
             }
         }
     }
@@ -141,7 +155,8 @@ fun HomeScreen() {
             reportBlocked = reportBlocked,
             userReportSuccessMessage = userReportSuccessMessage,
             onClearSuccessMessage = { userReportSuccessMessage = null },
-            onOpenReportDialog = { openReportDialogFor(activeRoute) }
+            onOpenReportDialog = { openReportDialogFor(activeRoute) },
+            reportRepository = reportRepository
         )
     } else {
         RouteListScreen(
