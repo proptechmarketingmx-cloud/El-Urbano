@@ -46,6 +46,9 @@ jobs:
           catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
           asset_catalog = json.loads(asset_catalog_path.read_text(encoding="utf-8"))
 
+          if catalog.get("schema_version") != asset_catalog.get("schema_version"):
+              errors.append("schema_version mismatch between docs/data/catalogo_rutas.json and app/src/main/assets/catalogo_rutas.json")
+
           if catalog != asset_catalog:
               errors.append("app/src/main/assets/catalogo_rutas.json differs from docs/data/catalogo_rutas.json")
 
@@ -70,12 +73,19 @@ jobs:
           geojson = json.loads(geojson_path.read_text(encoding="utf-8"))
           if geojson.get("type") != "FeatureCollection":
               errors.append("demo_routes.geojson must be a FeatureCollection")
+          geojson_route_ids = set()
           for idx, feature in enumerate(geojson.get("features", [])):
               rid = (feature.get("properties") or {}).get("route_id", "")
               geom = feature.get("geometry") or {}
               coords = geom.get("coordinates") or []
               if not rid or geom.get("type") != "LineString" or len(coords) < 2:
                   errors.append(f"Invalid demo_routes.geojson feature at index {idx}")
+              if rid:
+                  geojson_route_ids.add(rid)
+
+          invalid_routes = geojson_route_ids - seen_ids
+          if invalid_routes:
+              errors.append(f"demo_routes.geojson contiene route_id no válidos fuera del catálogo: {sorted(invalid_routes)}")
 
           # 3. Validate docs/list.md vs docs/logs.md consistency
           list_text = pathlib.Path("docs/list.md").read_text(encoding="utf-8")

@@ -112,3 +112,8 @@
   - Depende de: T017, T020.
   - Obstáculos: Reemplazar App ID y Ad Unit ID de prueba por los de producción antes del release.
   - Terminado cuando: Compilación exitosa y `AdBanner` integrado sin superponerse al mapa ni al panel inferior.
+- [✅] T024 - Alineación de privacidad sin permisos de ubicación en Manifest y validación cruzada de GeoJSON en CI.
+  - Descripción: Eliminar `ACCESS_FINE_LOCATION` y `ACCESS_COARSE_LOCATION` de `AndroidManifest.xml` (T006), cruzar los `route_id` de `demo_routes.geojson` contra `catalogo_rutas.json` en `agent-quality-gate.yml` y documentar en `README.md` y `docs/logs.md` que los trazos demo son sintéticos (T010/T021).
+  - Depende de: T006, T010, T021.
+  - Obstáculos: Ninguno.
+  - Terminado cuando: `AndroidManifest.xml` sin permisos de ubicación, `agent-quality-gate.yml` validando `geojson_route_ids <= catalog_route_ids`, `assembleDebug` y `testDebugUnitTest` pasando.

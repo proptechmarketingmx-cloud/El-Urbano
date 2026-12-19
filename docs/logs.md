@@ -658,3 +658,23 @@ tarea: T023
 tipo: RESULTADO_FINAL
 solucion: Agregada dependencia play-services-ads, meta-data com.google.android.gms.ads.APPLICATION_ID (ID de prueba), composable AdBanner.kt con ciclo de vida gestionado en DisposableEffect y banner de prueba ca-app-pub-3940256099942544/6300978111 ubicado en la parte inferior de RouteTrackingScreen.kt fuera del mapa y debajo del Bottom Sheet.
 ---
+---
+agent_id: agente-datos-01
+timestamp: 2026-12-20 09:59:00 UTC
+tarea: T024
+tipo: ACK
+solucion: Reclamo de T024 con aprobación previa de AndroidManifest.xml y .github/workflows/agent-quality-gate.yml para alinear permisos de ubicación (T006), cruce GeoJSON-catálogo en CI y aclaración de trazos sintéticos (T010/T021).
+---
+---
+agent_id: agente-datos-01
+timestamp: 2026-12-20 10:00:00 UTC
+tarea: T024
+tipo: RESULTADO_FINAL
+solucion: Documentación de la naturaleza de los datos en demo_routes.geojson para cumplimiento de T010, eliminación de permisos de ubicación en AndroidManifest.xml (T006) y validación cruzada de route_id en .github/workflows/agent-quality-gate.yml.
+
+### Aclaración de Datos Geoespaciales (T010 / T021)
+El archivo `app/src/main/assets/demo_routes.geojson` contiene únicamente **coordenadas sintéticas/mock** para propósitos de renderizado UI y pruebas de integración en las 4 rutas piloto (R01, R03, R06, R13).
+- No se extrajeron, copiaron ni redistribuyeron trazos GPS reales de terceros (ej. Microrutas).
+- El CI (`.github/workflows/agent-quality-gate.yml`) ha sido actualizado para validar que cualquier `route_id` presente en el GeoJSON exista previamente en el `catalogo_rutas.json` oficial.
+- `app/src/main/AndroidManifest.xml` conserva únicamente `INTERNET` y la configuración de AdMob, eliminando `ACCESS_FINE_LOCATION` y `ACCESS_COARSE_LOCATION` para alinearse con T006.
+---

@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Permiso de Internet necesario para OSMDroid, Firebase y AdMob -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- ELIMINADOS: ACCESS_FINE_LOCATION y ACCESS_COARSE_LOCATION
+         (La app actual no rastrea ubicación en segundo plano ni transmite GPS crudo, alineado con T006) -->
 
     <application
         android:allowBackup="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.ElUrbano">
+        <!-- Meta-data de AdMob (ID de prueba) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3940256099942544~3347511713" />

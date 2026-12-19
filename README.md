@@ -28,4 +28,6 @@ Este repositorio adopta la estructura de gobernanza y calidad móvil de [`propte
   ```bash
   gradle testDebugUnitTest assembleDebug --no-daemon
   ```
-- **CI / Quality Gate:** `.github/workflows/agent-quality-gate.yml` valida consistencia entre `docs/data/catalogo_rutas.json` y `app/src/main/assets/catalogo_rutas.json`, `demo_routes.geojson`, `docs/list.md` vs `docs/logs.md`, protección contra `ACCESS_BACKGROUND_LOCATION` y compilación/tests Android.
+- **CI / Quality Gate:** `.github/workflows/agent-quality-gate.yml` valida consistencia entre `docs/data/catalogo_rutas.json` y `app/src/main/assets/catalogo_rutas.json`, verifica que los `route_id` en `demo_routes.geojson` existan en el catálogo oficial, valida `docs/list.md` vs `docs/logs.md`, protege contra `ACCESS_BACKGROUND_LOCATION` y ejecuta compilación/tests Android.
+
+> **Nota:** `app/src/main/assets/demo_routes.geojson` contiene actualmente trazos de demostración (mock/sintéticos) para 4 rutas piloto (R01, R03, R06, R13) con fines de desarrollo UI, cumpliendo la restricción de la T010 de no redistribuir trazos GPS protegidos de terceros sin autorización.
