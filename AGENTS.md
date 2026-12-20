@@ -5,10 +5,12 @@
 ---
 
 ## 1. Contexto y Stack del Proyecto
-**El Urbano** es una aplicación gratuita (**Android Nativo: Kotlin + Jetpack Compose + Material 3 + OSMDroid**, `minSdk 26`, `targetSdk 35`, Java 17/21, Gradle) que rastrea rutas de camiones urbanos en tiempo real en **Coatzacoalcos, Minatitlán y Allende (Veracruz, México)**.
+**El Urbano** es una aplicación gratuita (**Android Nativo: Kotlin + Jetpack Compose + Material 3 + OSMDroid**, `minSdk 26`, `targetSdk 35`, Java 21, Gradle `8.10.2`) que consulta y reporta rutas de camiones urbanos en tiempo real en **Coatzacoalcos, Minatitlán y Allende (Veracruz, México)**.
 - **Entorno:** Hostil. No hay GPS oficial en vehículos, no hay horarios fijos ni cooperación de sindicatos.
-- **Fuente de datos:** Crowdsourcing colaborativo. Los teléfonos de los usuarios son los únicos sensores.
-- **Objetivo del Agente:** Procesar datos ruidosos, inferir trayectorias, filtrar anomalías y estimar ETAs sin intervención humana constante, protegiendo la privacidad y el rendimiento en gama baja.
+- **Fuente de datos (Fase 1 vs Fase 2):**
+  - **Fase 1 (Versión actual sin permisos GPS en `AndroidManifest.xml`, alineada con T006/T024):** Reportes ciudadanos manuales y anónimos (`ON_BOARD` / `JUST_PASSED`) asociados al catálogo oficial de rutas y seudónimo horario `SHA-256`, sin acceder ni transmitir ubicación GPS cruda del dispositivo.
+  - **Fase 2 (Futura, requiere aprobación explícita de permisos en `AndroidManifest.xml`):** Crowdsourcing activo con sensores del teléfono bajo consentimiento granular.
+- **Objetivo del Agente:** Garantizar reportes confiables, reglas geoespaciales/de negocio consistentes, privacidad estricta (`T006`) y rendimiento fluido en dispositivos de gama baja sin intervención humana constante.
 
 ---
 
@@ -20,7 +22,8 @@
 
 ## 3. Comandos de Referencia (Android / Gradle)
 - **Pruebas unitarias:** `gradle testDebugUnitTest --no-daemon` (o `./gradlew testDebugUnitTest` si hay wrapper; en CI: `gradle -Dorg.gradle.java.home="$JAVA_HOME" testDebugUnitTest assembleDebug --no-daemon`).
-- **Compilación Debug:** `gradle assembleDebug --no-daemon`.
+- **Compilación Debug:** `gradle assembleDebug --no-daemon` (ejecuta `syncCatalogoRutas` automáticamente antes de `preBuild`).
+- **Compilación Release:** `gradle assembleRelease -PADMOB_APP_ID=<APP_ID_REAL> --no-daemon`.
 - **Gate de Calidad (Docs, Datos y Privacidad):** Validado automáticamente por `.github/workflows/agent-quality-gate.yml`.
 
 ---
@@ -43,7 +46,7 @@
   - Velocidades **< 6 km/h** de forma sostenida (**> 15 minutos**) indican un dispositivo estático (usuario en casa/trabajo), no un camión. Descartar del clúster de rutas activas.
 - **Geofencing:** Solo procesar datos dentro de los polígonos bounding box de **Coatzacoalcos**, **Minatitlán** y **Allende**. *Cualquier dato fuera de estas zonas es ruido y debe descartarse silenciosamente.*
 - **Map Matching:** Las trayectorias inferidas deben ajustarse a la red vial real (**OpenStreetMap / OSMDroid**). No generar rutas que atraviesen ríos (ej. Río Coatzacoalcos) o zonas sin vialidades.
-- **Catálogo oficial:** `docs/data/catalogo_rutas.json` y `app/src/main/assets/catalogo_rutas.json` deben permanecer idénticos (15 rutas, 2-3 `reference_labels` cada una, sin `coordinates`).
+- **Catálogo oficial:** `docs/data/catalogo_rutas.json` es la fuente única; la tarea Gradle `syncCatalogoRutas` lo copia automáticamente a `app/src/main/assets/catalogo_rutas.json` antes de `preBuild` (15 rutas, 2-3 `reference_labels` cada una, sin `coordinates`).
 
 ---
 
