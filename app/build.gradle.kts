@@ -8,36 +8,12 @@ if (file("google-services.json").exists()) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
 }
 
-val dotEnvValues: Map<String, String> = run {
-    val envFile = rootProject.file(".env")
-    if (!envFile.exists()) {
-        emptyMap()
-    } else {
-        envFile.readLines()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains("=") }
-            .associate { line ->
-                val idx = line.indexOf('=')
-                val key = line.substring(0, idx).trim()
-                val rawValue = line.substring(idx + 1).trim()
-                val unquoted = if (rawValue.startsWith("\"") && rawValue.endsWith("\"") && rawValue.length >= 2) {
-                    rawValue.substring(1, rawValue.length - 1)
-                } else {
-                    rawValue.substringBefore(" #").trim()
-                }
-                key to unquoted
-            }
-    }
-}
+apply(from = rootProject.file("gradle/env-loader.gradle.kts"))
 
-fun resolveConfigValue(key: String, defaultValue: String): String =
-    providers.gradleProperty(key).orNull?.takeIf { it.isNotBlank() }
-        ?: providers.environmentVariable(key).orNull?.takeIf { it.isNotBlank() }
-        ?: dotEnvValues[key]?.takeIf { it.isNotBlank() }
-        ?: defaultValue
-
-fun escapeBuildConfigString(value: String): String =
-    value.replace("\\", "\\\\").replace("\"", "\\\"")
+@Suppress("UNCHECKED_CAST")
+val resolveConfigValue = extra["resolveConfigValue"] as (String, String) -> String
+@Suppress("UNCHECKED_CAST")
+val escapeBuildConfigString = extra["escapeBuildConfigString"] as (String) -> String
 
 android {
     namespace = "com.elurbano.app"
@@ -95,8 +71,20 @@ android {
             buildConfigField("String", "ENVIRONMENT", "\"production\"")
             buildConfigField("boolean", "ENABLE_LOGS", "false")
 
+            val isReleaseRequested = gradle.startParameter.taskNames.any { taskName ->
+                taskName.contains("release", ignoreCase = true) ||
+                    taskName in setOf("build", "assemble", "bundle")
+            }
             val releaseAdmobAppId = resolveConfigValue("ADMOB_APP_ID", "")
-            manifestPlaceholders["ADMOB_APP_ID"] = releaseAdmobAppId.ifBlank { "__MISSING_ADMOB_APP_ID__" }
+            if (releaseAdmobAppId.isBlank()) {
+                if (isReleaseRequested) {
+                    throw GradleException(
+                        "ADMOB_APP_ID es obligatorio para builds de release. Configúralo en .env, gradle.properties o como variable de entorno."
+                    )
+                }
+            } else {
+                manifestPlaceholders["ADMOB_APP_ID"] = releaseAdmobAppId
+            }
         }
     }
     compileOptions {
@@ -119,26 +107,8 @@ val syncCatalogoRutas = tasks.register<Copy>("syncCatalogoRutas") {
     rename { "catalogo_rutas.json" }
 }
 
-val validateReleaseAdmobId = tasks.register("validateReleaseAdmobId") {
-    description = "Valida fail-fast que ADMOB_APP_ID exista antes de generar builds de release"
-    val admobIdProvider = providers.gradleProperty("ADMOB_APP_ID")
-        .orElse(providers.environmentVariable("ADMOB_APP_ID"))
-        .orElse(providers.provider { dotEnvValues["ADMOB_APP_ID"].orEmpty() })
-    doLast {
-        if (admobIdProvider.getOrElse("").isBlank()) {
-            throw GradleException(
-                "ADMOB_APP_ID debe proporcionarse como propiedad de Gradle (-PADMOB_APP_ID=...) o variable de entorno para builds de release"
-            )
-        }
-    }
-}
-
 tasks.named("preBuild").configure {
     dependsOn(syncCatalogoRutas)
-}
-
-tasks.matching { it.name == "preReleaseBuild" }.configureEach {
-    dependsOn(validateReleaseAdmobId)
 }
 
 dependencies {

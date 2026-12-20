@@ -4,12 +4,15 @@
     <!-- Permiso de Internet necesario para OSMDroid, Firebase y AdMob -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- ELIMINADOS: ACCESS_FINE_LOCATION y ACCESS_COARSE_LOCATION
-         (La app actual no rastrea ubicación en segundo plano ni transmite GPS crudo, alineado con T006) -->
+    <!-- Permisos opcionales de ubicación en primer plano para centrar el mapa OSMDroid
+         (solicitados en tiempo de ejecución; prohibido ACCESS_BACKGROUND_LOCATION y envío de GPS crudo en Fase 1) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
         android:name=".ElUrbanoApplication"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.ElUrbano">
