@@ -4,10 +4,7 @@
     <!-- Permiso de Internet necesario para OSMDroid, Firebase y AdMob -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Permisos opcionales de ubicación en primer plano para centrar el mapa OSMDroid
-         (solicitados en tiempo de ejecución; prohibido rastreo en segundo plano ni envío de GPS crudo en Fase 1) -->
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Sin permisos de ubicación en Fase 1 (alineado con T006, T024 y Aviso de Privacidad) -->
 
     <application
         android:name=".ElUrbanoApplication"

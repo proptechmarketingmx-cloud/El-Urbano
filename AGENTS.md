@@ -8,7 +8,7 @@
 **El Urbano** es una aplicación gratuita (**Android Nativo: Kotlin + Jetpack Compose + Material 3 + OSMDroid**, `minSdk 26`, `targetSdk 35`, Java 21, Gradle `8.10.2`) que consulta y reporta rutas de camiones urbanos en tiempo real en **Coatzacoalcos, Minatitlán y Allende (Veracruz, México)**.
 - **Entorno:** Hostil. No hay GPS oficial en vehículos, no hay horarios fijos ni cooperación de sindicatos.
 - **Fuente de datos (Fase 1 vs Fase 2):**
-  - **Fase 1 (Reportes ciudadanos + mapa local):** Reportes manuales y anónimos (`ON_BOARD` / `JUST_PASSED`) asociados al catálogo oficial de rutas y seudónimo horario `SHA-256`, sin transmitir ubicación GPS cruda a Firestore. `AndroidManifest.xml` declara únicamente `ACCESS_FINE_LOCATION` y `ACCESS_COARSE_LOCATION` en primer plano para centrar el mapa OSMDroid de forma opcional, solicitados en tiempo de ejecución (`RouteTrackingScreen.kt`) con degradación elegante si el usuario los rechaza (`ACCESS_BACKGROUND_LOCATION` sigue estrictamente prohibido).
+  - **Fase 1 (Reportes ciudadanos sin permisos GPS):** Reportes manuales y anónimos (`ON_BOARD` / `JUST_PASSED`) asociados al catálogo oficial de rutas y seudónimo horario `SHA-256`, sin declarar permisos de ubicación en `AndroidManifest.xml` ni transmitir GPS crudo (alineado con `T006` y `T024`).
   - **Fase 2 (Futura, requiere aprobación explícita):** Crowdsourcing activo con sensores del teléfono bajo consentimiento granular.
 - **Objetivo del Agente:** Garantizar reportes confiables, reglas geoespaciales/de negocio consistentes, privacidad estricta (`T006`) y rendimiento fluido en dispositivos de gama baja sin intervención humana constante.
 
