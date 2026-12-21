@@ -1,87 +1,102 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "municipio": "Coatzacoalcos",
   "estado": "Veracruz",
   "pais": "México",
   "total_rutas": 15,
   "source": "https://microrutas-coatzacoalcos.web.app/",
-  "source_note": "Nombres públicos consultados para catalogar referencias generales. Este archivo no contiene trazos GPS, paradas detalladas ni datos protegidos de terceros.",
-  "updated_at": "2026-12-13",
+  "source_note": "Nombres públicos consultados para catalogar referencias generales y zonas de Coatzacoalcos. Este archivo no contiene trazos GPS, paradas detalladas ni datos protegidos de terceros.",
+  "updated_at": "2026-12-20",
   "routes": [
     {
-      "id": "R01",
+      "route_id": "R01",
       "name": "Hidalgo – Central – Tesoro",
-      "reference_labels": ["Hidalgo", "Central", "Tesoro"]
+      "zone": "Centro-Poniente",
+      "reference_points": ["Hidalgo", "Central", "Tesoro"]
     },
     {
-      "id": "R02",
+      "route_id": "R02",
       "name": "Hidalgo – Juan Escutia – Lomas",
-      "reference_labels": ["Hidalgo", "Juan Escutia", "Lomas"]
+      "zone": "Centro-Poniente",
+      "reference_points": ["Hidalgo", "Juan Escutia", "Lomas"]
     },
     {
-      "id": "R03",
+      "route_id": "R03",
       "name": "Hidalgo – Juan Escutia – Puerto Esmeralda",
-      "reference_labels": ["Hidalgo", "Juan Escutia", "Puerto Esmeralda"]
+      "zone": "Poniente-Costa",
+      "reference_points": ["Hidalgo", "Malecón", "UV Campus", "Puerto Esmeralda"]
     },
     {
-      "id": "R04",
+      "route_id": "R04",
       "name": "Hidalgo – Juan Escutia – San Martín",
-      "reference_labels": ["Hidalgo", "Juan Escutia", "San Martín"]
+      "zone": "Poniente",
+      "reference_points": ["Hidalgo", "Juan Escutia", "San Martín"]
     },
     {
-      "id": "R05",
+      "route_id": "R05",
       "name": "Zaragoza – Central – Lomas",
-      "reference_labels": ["Zaragoza", "Central", "Lomas"]
+      "zone": "Centro-Poniente",
+      "reference_points": ["Zaragoza", "Central", "Lomas"]
     },
     {
-      "id": "R06",
+      "route_id": "R06",
       "name": "Zaragoza – Central – Olmeca",
-      "reference_labels": ["Zaragoza", "Central", "Olmeca"]
+      "zone": "Olmeca-Costa",
+      "reference_points": ["Zaragoza", "Central", "Malecón", "Olmeca"]
     },
     {
-      "id": "R07",
+      "route_id": "R07",
       "name": "Zaragoza – Central – San Martín",
-      "reference_labels": ["Zaragoza", "Central", "San Martín"]
+      "zone": "Poniente",
+      "reference_points": ["Zaragoza", "Central", "San Martín"]
     },
     {
-      "id": "R08",
+      "route_id": "R08",
       "name": "Zaragoza – Quevedo – Olmeca",
-      "reference_labels": ["Zaragoza", "Quevedo", "Olmeca"]
+      "zone": "Olmeca-Costa",
+      "reference_points": ["Zaragoza", "Quevedo", "Malecón", "UV Campus", "Olmeca"]
     },
     {
-      "id": "R09",
+      "route_id": "R09",
       "name": "Zaragoza – Quevedo – Peloteros",
-      "reference_labels": ["Zaragoza", "Quevedo", "Peloteros"]
+      "zone": "Centro-Poniente",
+      "reference_points": ["Zaragoza", "Quevedo", "Peloteros"]
     },
     {
-      "id": "R10",
+      "route_id": "R10",
       "name": "Zaragoza – Quevedo – San Martín",
-      "reference_labels": ["Zaragoza", "Quevedo", "San Martín"]
+      "zone": "Poniente",
+      "reference_points": ["Zaragoza", "Quevedo", "San Martín"]
     },
     {
-      "id": "R11",
+      "route_id": "R11",
       "name": "Central – Cereso – Alameda",
-      "reference_labels": ["Central", "Cereso", "Alameda"]
+      "zone": "Centro-Sur",
+      "reference_points": ["Central", "Cereso", "Alameda"]
     },
     {
-      "id": "R12",
+      "route_id": "R12",
       "name": "Revolución – Central – Puerto Esmeralda",
-      "reference_labels": ["Revolución", "Central", "Puerto Esmeralda"]
+      "zone": "Poniente-Costa",
+      "reference_points": ["Revolución", "Central", "UV Campus", "Puerto Esmeralda"]
     },
     {
-      "id": "R13",
+      "route_id": "R13",
       "name": "Central – Dunas",
-      "reference_labels": ["Central", "Dunas"]
+      "zone": "Las Dunas",
+      "reference_points": ["Central", "Dunas"]
     },
     {
-      "id": "R14",
+      "route_id": "R14",
       "name": "Revolución – Lomas – Quevedo",
-      "reference_labels": ["Revolución", "Lomas", "Quevedo"]
+      "zone": "Centro-Poniente",
+      "reference_points": ["Revolución", "Lomas", "Quevedo"]
     },
     {
-      "id": "R15",
+      "route_id": "R15",
       "name": "Antigua – Dunas",
-      "reference_labels": ["Antigua", "Dunas"]
+      "zone": "Las Dunas",
+      "reference_points": ["Antigua", "Dunas"]
     }
   ]
 }

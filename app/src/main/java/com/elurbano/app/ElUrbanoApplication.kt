@@ -1,19 +1,21 @@
 package com.elurbano.app
 
 import android.app.Application
+import com.elurbano.app.data.RouteCatalogLoader
 import com.google.firebase.FirebaseApp
 import org.osmdroid.config.Configuration
 import java.io.File
 
 /**
  * Clase Application de El Urbano para centralizar inicializaciones globales
- * (OSMDroid y Firebase) una sola vez por proceso, evitando fugas de contexto.
+ * (OSMDroid, Firebase y precarga del catálogo en Dispatchers.IO).
  */
 class ElUrbanoApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         configureOsmdroid()
         initializeFirebaseSafely()
+        RouteCatalogLoader.getInstance(this).preload()
     }
 
     private fun configureOsmdroid() {

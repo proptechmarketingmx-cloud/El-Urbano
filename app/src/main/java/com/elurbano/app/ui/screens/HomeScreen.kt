@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -20,125 +21,41 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import com.elurbano.app.data.FirestoreReportRepository
-import com.elurbano.app.data.ReportSendResult
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.elurbano.app.model.BusRoute
-import com.elurbano.app.model.PrivacyConsentStore
 import com.elurbano.app.model.RouteReportType
 import com.elurbano.app.model.TrustProfile
-import com.elurbano.app.model.TrustScoreStore
-import com.elurbano.app.model.loadRoutesFromAssets
+import com.elurbano.app.ui.viewmodel.ElUrbanoViewModel
 
 @Composable
-fun HomeScreen() {
-    val context = LocalContext.current
-    val privacyConsentStore = remember(context) { PrivacyConsentStore(context) }
-    var hasConsentDecision by remember { mutableStateOf(privacyConsentStore.hasDecision()) }
-    var privacyAccepted by remember { mutableStateOf(privacyConsentStore.isAccepted()) }
-    var showPrivacyDialog by remember { mutableStateOf(!hasConsentDecision) }
+fun HomeScreen(viewModel: ElUrbanoViewModel = viewModel()) {
+    val allRoutes by viewModel.routes.collectAsStateWithLifecycle()
+    val filteredRoutes by viewModel.filteredRoutes.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val availableZones by viewModel.availableZones.collectAsStateWithLifecycle()
+    val selectedZone by viewModel.selectedZone.collectAsStateWithLifecycle()
+    val hasConsentDecision by viewModel.hasConsentDecision.collectAsStateWithLifecycle()
+    val privacyAccepted by viewModel.privacyAccepted.collectAsStateWithLifecycle()
+    val showPrivacyDialog by viewModel.showPrivacyDialog.collectAsStateWithLifecycle()
+    val trustProfile by viewModel.trustProfile.collectAsStateWithLifecycle()
+    val cooldownRemainingSeconds by viewModel.cooldownRemainingSeconds.collectAsStateWithLifecycle()
+    val feedbackMessage by viewModel.feedbackMessage.collectAsStateWithLifecycle()
+    val manuallyConfirmedRoute by viewModel.manuallyConfirmedRoute.collectAsStateWithLifecycle()
+    val isCatalogLoading by viewModel.isCatalogLoading.collectAsStateWithLifecycle()
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
+    val pendingOfflineCount by viewModel.pendingReportsCount.collectAsStateWithLifecycle()
 
-    val trustScoreStore = remember(context) { TrustScoreStore(context) }
-    val reportRepository = remember(context) { FirestoreReportRepository(context.applicationContext) }
-    val coroutineScope = rememberCoroutineScope()
-    var trustProfile by remember { mutableStateOf(trustScoreStore.load()) }
-    var trustClock by remember { mutableStateOf(System.currentTimeMillis()) }
-
-    val allRoutes = remember { loadRoutesFromAssets(context) }
-    var searchQuery by remember { mutableStateOf("") }
-
-    // T001: Simulador de viaje
     var isTravelingInBus by remember { mutableStateOf(false) }
     var currentDetectedRoute by remember { mutableStateOf<BusRoute?>(null) }
-
-    // T004: Reporte activo
-    var manuallyConfirmedRoute by remember { mutableStateOf<BusRoute?>(null) }
     var showReportModal by remember { mutableStateOf(false) }
     var modalSuggestedRoute by remember { mutableStateOf<BusRoute?>(null) }
-    var userReportSuccessMessage by remember { mutableStateOf<String?>(null) }
-
-    // Navegación entre las 2 pantallas
     var selectedRoute by remember { mutableStateOf<BusRoute?>(null) }
 
-    val reportBlocked = trustProfile.isTemporarilyBlocked(trustClock)
-
-    LaunchedEffect(trustProfile.blockedUntilMillis) {
-        val remainingMillis = trustProfile.blockedUntilMillis - System.currentTimeMillis()
-        if (trustProfile.score < 20 && remainingMillis > 0) {
-            delay(remainingMillis)
-            trustProfile = trustScoreStore.load()
-            trustClock = System.currentTimeMillis()
-        }
-    }
-
-    val handlePrivacyDecline = {
-        privacyConsentStore.setAccepted(false)
-        privacyAccepted = false
-        hasConsentDecision = true
-        trustScoreStore.clear()
-        trustProfile = TrustProfile()
-        trustClock = System.currentTimeMillis()
-        manuallyConfirmedRoute = null
-        showReportModal = false
-        showPrivacyDialog = false
-        userReportSuccessMessage = "Consulta disponible; participación y reportes desactivados."
-    }
-
-    val handlePrivacyAccept = {
-        privacyConsentStore.setAccepted(true)
-        privacyAccepted = true
-        hasConsentDecision = true
-        showPrivacyDialog = false
-    }
-
-    val submitReport: (BusRoute, RouteReportType) -> Unit = { route, reportType ->
-        if (!privacyAccepted) {
-            showPrivacyDialog = true
-        } else {
-            val currentProfile = trustScoreStore.load()
-            trustProfile = currentProfile
-            trustClock = System.currentTimeMillis()
-            if (currentProfile.isTemporarilyBlocked(trustClock)) {
-                userReportSuccessMessage = "Reportes pausados temporalmente por el puntaje de confianza."
-            } else {
-                if (reportType == RouteReportType.ON_BOARD) {
-                    manuallyConfirmedRoute = route
-                }
-                userReportSuccessMessage = "Enviando reporte '${reportType.label}' para ${route.letrero}..."
-                coroutineScope.launch {
-                    userReportSuccessMessage = when (reportRepository.sendReport(route.id, reportType)) {
-                        is ReportSendResult.SentToCloud ->
-                            "Reporte '${reportType.label}' enviado en tiempo real para ${route.letrero} (sin GPS)."
-                        is ReportSendResult.SavedLocallyOnly ->
-                            "Reporte '${reportType.label}' registrado localmente para ${route.letrero}. Sin conexión a la nube; no se compartió GPS."
-                        is ReportSendResult.Error ->
-                            "No se pudo enviar el reporte para ${route.letrero}. Intenta de nuevo."
-                    }
-                }
-            }
-        }
-    }
-
-    val openReportDialogFor: (BusRoute?) -> Unit = { suggested ->
-        if (!privacyAccepted) {
-            showPrivacyDialog = true
-        } else {
-            val currentProfile = trustScoreStore.load()
-            trustProfile = currentProfile
-            trustClock = System.currentTimeMillis()
-            if (currentProfile.isTemporarilyBlocked(trustClock)) {
-                userReportSuccessMessage = "Reportes pausados temporalmente por el puntaje de confianza."
-            } else {
-                modalSuggestedRoute = suggested
-                showReportModal = true
-            }
-        }
-    }
+    val reportBlocked = trustProfile.isTemporarilyBlocked(System.currentTimeMillis())
 
     if (selectedRoute != null) {
         BackHandler {
@@ -148,24 +65,35 @@ fun HomeScreen() {
 
     val activeRoute = selectedRoute
     if (activeRoute != null) {
+        val liveRoute = allRoutes.firstOrNull { it.routeId == activeRoute.routeId } ?: activeRoute
         RouteTrackingScreen(
-            route = activeRoute,
+            route = liveRoute,
             onBack = { selectedRoute = null },
-            onOpenPrivacy = { showPrivacyDialog = true },
+            onOpenPrivacy = { viewModel.openPrivacyDialog() },
             reportBlocked = reportBlocked,
-            userReportSuccessMessage = userReportSuccessMessage,
-            onClearSuccessMessage = { userReportSuccessMessage = null },
-            onOpenReportDialog = { openReportDialogFor(activeRoute) },
-            reportRepository = reportRepository
+            cooldownRemainingSeconds = cooldownRemainingSeconds,
+            pendingOfflineCount = pendingOfflineCount,
+            userReportSuccessMessage = feedbackMessage,
+            onClearSuccessMessage = { viewModel.clearFeedbackMessage() },
+            onSendReport = { reportType -> viewModel.sendReport(liveRoute, reportType) },
+            reportRepository = viewModel.reportRepository
         )
     } else {
         RouteListScreen(
             searchQuery = searchQuery,
-            onSearchQueryChange = { searchQuery = it },
-            allRoutes = allRoutes,
+            onSearchQueryChange = viewModel::updateSearchQuery,
+            availableZones = availableZones,
+            selectedZone = selectedZone,
+            onSelectZone = viewModel::selectZone,
+            allRoutesCount = allRoutes.size,
+            filteredRoutes = filteredRoutes,
+            isCatalogLoading = isCatalogLoading,
+            isOnline = isOnline,
+            pendingOfflineCount = pendingOfflineCount,
             privacyAccepted = privacyAccepted,
             trustProfile = trustProfile,
             reportBlocked = reportBlocked,
+            cooldownRemainingSeconds = cooldownRemainingSeconds,
             isTravelingInBus = isTravelingInBus,
             currentDetectedRoute = currentDetectedRoute,
             onToggleSimulation = {
@@ -173,13 +101,20 @@ fun HomeScreen() {
                 currentDetectedRoute = if (isTravelingInBus) allRoutes.firstOrNull() else null
             },
             manuallyConfirmedRoute = manuallyConfirmedRoute,
-            onFinalizeManualConfirmation = { manuallyConfirmedRoute = null },
-            userReportSuccessMessage = userReportSuccessMessage,
-            onClearSuccessMessage = { userReportSuccessMessage = null },
-            onOpenPrivacy = { showPrivacyDialog = true },
+            onFinalizeManualConfirmation = viewModel::finalizeManualConfirmation,
+            userReportSuccessMessage = feedbackMessage,
+            onClearSuccessMessage = viewModel::clearFeedbackMessage,
+            onOpenPrivacy = viewModel::openPrivacyDialog,
             onRouteSelected = { selectedRoute = it },
-            onQuickSawRoute = { route -> submitReport(route, RouteReportType.JUST_PASSED) },
-            onOpenReportModal = { openReportDialogFor(currentDetectedRoute) }
+            onQuickSawRoute = { route -> viewModel.sendReport(route, RouteReportType.JUST_PASSED) },
+            onOpenReportModal = {
+                if (!privacyAccepted) {
+                    viewModel.openPrivacyDialog()
+                } else if (!reportBlocked && cooldownRemainingSeconds == 0 && allRoutes.isNotEmpty()) {
+                    modalSuggestedRoute = currentDetectedRoute
+                    showReportModal = true
+                }
+            }
         )
     }
 
@@ -187,37 +122,45 @@ fun HomeScreen() {
         PrivacyConsentDialog(
             required = !hasConsentDecision,
             accepted = privacyAccepted,
-            onAccept = handlePrivacyAccept,
-            onDecline = handlePrivacyDecline,
-            onDismiss = { if (hasConsentDecision) showPrivacyDialog = false }
+            onAccept = viewModel::acceptPrivacy,
+            onDecline = viewModel::declinePrivacy,
+            onDismiss = viewModel::dismissPrivacyDialog
         )
     }
 
-    if (showReportModal) {
+    if (showReportModal && allRoutes.isNotEmpty()) {
         ReportModalDialog(
             routes = allRoutes,
             suggestedRoute = modalSuggestedRoute,
             onDismiss = { showReportModal = false },
             onSendReport = { selectedReportRoute, reportType ->
                 showReportModal = false
-                submitReport(selectedReportRoute, reportType)
+                viewModel.sendReport(selectedReportRoute, reportType)
             }
         )
     }
 }
 
 // ============================================================================
-// PANTALLA 1: Catálogo de todas las rutas
+// PANTALLA 1: Catálogo dinámico de todas las rutas
 // ============================================================================
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RouteListScreen(
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
-    allRoutes: List<BusRoute>,
+    availableZones: List<String>,
+    selectedZone: String?,
+    onSelectZone: (String?) -> Unit,
+    allRoutesCount: Int,
+    filteredRoutes: List<BusRoute>,
+    isCatalogLoading: Boolean,
+    isOnline: Boolean,
+    pendingOfflineCount: Int,
     privacyAccepted: Boolean,
     trustProfile: TrustProfile,
     reportBlocked: Boolean,
+    cooldownRemainingSeconds: Int,
     isTravelingInBus: Boolean,
     currentDetectedRoute: BusRoute?,
     onToggleSimulation: () -> Unit,
@@ -230,18 +173,6 @@ fun RouteListScreen(
     onQuickSawRoute: (BusRoute) -> Unit,
     onOpenReportModal: () -> Unit
 ) {
-    val filteredRoutes = remember(searchQuery, allRoutes) {
-        if (searchQuery.isBlank()) {
-            allRoutes
-        } else {
-            allRoutes.filter { route ->
-                route.name.contains(searchQuery, ignoreCase = true) ||
-                    route.letrero.contains(searchQuery, ignoreCase = true) ||
-                    route.referenceLabels.any { it.contains(searchQuery, ignoreCase = true) }
-            }
-        }
-    }
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -254,7 +185,7 @@ fun RouteListScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Catálogo Oficial (15 Rutas Coatzacoalcos)",
+                            text = "Catálogo Coatzacoalcos (${allRoutesCount} Rutas)",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.Gray
                         )
@@ -279,8 +210,16 @@ fun RouteListScreen(
             ExtendedFloatingActionButton(
                 onClick = onOpenReportModal,
                 icon = { Icon(Icons.Default.AddLocation, contentDescription = null) },
-                text = { Text(if (reportBlocked) "Reportes pausados" else "Reportar camión") },
-                containerColor = if (reportBlocked) Color(0xFF64748B) else MaterialTheme.colorScheme.primary,
+                text = {
+                    Text(
+                        when {
+                            reportBlocked -> "Reportes pausados"
+                            cooldownRemainingSeconds > 0 -> "Espera ${cooldownRemainingSeconds}s"
+                            else -> "Reportar camión"
+                        }
+                    )
+                },
+                containerColor = if (reportBlocked || cooldownRemainingSeconds > 0) Color(0xFF64748B) else MaterialTheme.colorScheme.primary,
                 contentColor = Color.White
             )
         }
@@ -291,6 +230,24 @@ fun RouteListScreen(
                 .padding(innerPadding)
                 .background(Color(0xFFF1F5F9))
         ) {
+            if (!isOnline || pendingOfflineCount > 0) {
+                Surface(
+                    color = Color(0xFFFEF3C7),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (!isOnline) {
+                            "Sin conexión. Reportes pendientes en cola Room: $pendingOfflineCount"
+                        } else {
+                            "Sincronizando $pendingOfflineCount reporte(s) en cola Room..."
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color(0xFF92400E),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
             userReportSuccessMessage?.let { msg ->
                 ReportFeedbackBanner(message = msg, onClick = onClearSuccessMessage)
             }
@@ -323,7 +280,7 @@ fun RouteListScreen(
                             Text("Confirmaste que vas a bordo", fontWeight = FontWeight.Bold)
                             Text(route.name, style = MaterialTheme.typography.bodySmall)
                             Text(
-                                "Reporte local; no se compartió tu ubicación.",
+                                "Reporte ciudadano sin GPS crudo.",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color(0xFF475569)
                             )
@@ -341,7 +298,7 @@ fun RouteListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
-                placeholder = { Text("Buscar ruta o zona (ej. Hidalgo, Quevedo, Dunas...)") },
+                placeholder = { Text("Buscar por ruta o referencia (ej. UV Campus, Malecón...)") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
@@ -358,34 +315,82 @@ fun RouteListScreen(
                 )
             )
 
+            if (availableZones.isNotEmpty()) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item {
+                        FilterChip(
+                            selected = selectedZone == null,
+                            onClick = { onSelectZone(null) },
+                            label = { Text("Todas las zonas") }
+                        )
+                    }
+                    items(availableZones, key = { it }) { zone ->
+                        FilterChip(
+                            selected = selectedZone == zone,
+                            onClick = { onSelectZone(if (selectedZone == zone) null else zone) },
+                            label = { Text(zone) }
+                        )
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Catálogo Base de Rutas (T010 / T011)",
+                    text = "Catálogo Dinámico de Rutas",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
                 )
                 Text(
-                    text = "${filteredRoutes.size} de ${allRoutes.size}",
+                    text = "${filteredRoutes.size} de $allRoutesCount",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF64748B)
                 )
             }
 
-            LazyColumn(contentPadding = PaddingValues(bottom = 80.dp)) {
-                items(filteredRoutes, key = { it.id }) { route ->
-                    RouteCardItem(
-                        route = route,
-                        reportEnabled = privacyAccepted && !reportBlocked,
-                        onClick = { onRouteSelected(route) },
-                        onReportThisRoute = { onQuickSawRoute(route) }
-                    )
+            when {
+                isCatalogLoading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+                filteredRoutes.isEmpty() -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "No se encontraron rutas para \"$searchQuery\".",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF64748B)
+                        )
+                    }
+                }
+                else -> {
+                    LazyColumn(contentPadding = PaddingValues(bottom = 80.dp)) {
+                        items(filteredRoutes, key = { it.routeId }) { route ->
+                            RouteCardItem(
+                                route = route,
+                                reportEnabled = privacyAccepted && !reportBlocked && cooldownRemainingSeconds == 0,
+                                onClick = { onRouteSelected(route) },
+                                onReportThisRoute = { onQuickSawRoute(route) }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -435,7 +440,7 @@ private fun TrustScoreSummary(profile: TrustProfile, reportBlocked: Boolean) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Confianza de reportes", fontWeight = FontWeight.SemiBold)
                 Text(
-                    if (reportBlocked) "Pausa temporal activa" else "Los reportes esperan validación cruzada",
+                    if (reportBlocked) "Pausa temporal activa" else "Validación ponderada en tiempo real",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (reportBlocked) Color(0xFFB91C1C) else Color(0xFF64748B)
                 )
@@ -498,7 +503,7 @@ fun SensorTripStatusCard(isTravelingInBus: Boolean, detectedRoute: BusRoute?, on
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Ruta: ${detectedRoute.name} • Velocidad: 28 km/h",
+                        text = "Ruta: ${detectedRoute.name} • Zona: ${detectedRoute.zone}",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF059669)
                     )
@@ -506,7 +511,7 @@ fun SensorTripStatusCard(isTravelingInBus: Boolean, detectedRoute: BusRoute?, on
             }
             if (!isTravelingInBus) {
                 Text(
-                    text = "Detección de viaje mediante sensores (T001) sincronizada con el catálogo oficial T010/T011.",
+                    text = "Catálogo dinámico cargado en memoria y señales en tiempo real por zona.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF64748B),
                     modifier = Modifier.padding(top = 4.dp)
@@ -549,21 +554,26 @@ fun RouteCardItem(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "${route.id} • ${route.name}",
+                        text = "${route.routeId} • ${route.name}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = Color(0xFF1E293B)
                     )
+                    Text(
+                        text = "Zona: ${route.zone}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF64748B)
+                    )
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "${route.estimatedMinutes} min",
+                        text = route.estimatedMinutes?.let { "~$it min" } ?: "Sin ETA",
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 18.sp,
-                        color = Color(0xFF1E88E5)
+                        fontSize = 16.sp,
+                        color = if (route.estimatedMinutes != null) Color(0xFF1E88E5) else Color(0xFF64748B)
                     )
                     Text(
-                        text = "${String.format("%.1f", route.distanceKm)} km",
+                        text = route.trustStatusLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF64748B)
                     )
@@ -578,8 +588,11 @@ fun RouteCardItem(
                 }
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Row(modifier = Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                route.referenceLabels.forEach { label ->
+            LazyRow(
+                modifier = Modifier.padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                items(route.referencePoints, key = { "${route.routeId}-$it" }) { label ->
                     SuggestionChip(onClick = {}, label = { Text(label, fontSize = 11.sp) })
                 }
             }
@@ -596,13 +609,13 @@ fun RouteCardItem(
                         imageVector = Icons.Default.DirectionsBus,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = if (route.hasLiveSignal) Color(0xFF10B981) else Color.Gray
+                        tint = if (route.activeUsersOnBoard > 0) Color(0xFF10B981) else Color.Gray
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "${route.activeBusesCount} camión(es) reportados",
+                        text = "${route.activeUsersOnBoard} usuario(s) a bordo (15m)",
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (route.hasLiveSignal) Color(0xFF047857) else Color.Gray
+                        color = if (route.activeUsersOnBoard > 0) Color(0xFF047857) else Color.Gray
                     )
                 }
                 OutlinedButton(
@@ -628,7 +641,7 @@ private fun ReportModalDialog(
     onSendReport: (BusRoute, RouteReportType) -> Unit
 ) {
     var selectedRoute by remember(routes, suggestedRoute) {
-        mutableStateOf(routes.firstOrNull { it.id == suggestedRoute?.id } ?: routes.first())
+        mutableStateOf(routes.firstOrNull { it.routeId == suggestedRoute?.routeId } ?: routes.first())
     }
     var reportType by remember { mutableStateOf(RouteReportType.ON_BOARD) }
 
@@ -644,7 +657,7 @@ private fun ReportModalDialog(
                 Text("Elige la ruta que aparece en el letrero:", style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyColumn(modifier = Modifier.height(200.dp)) {
-                    items(routes) { route ->
+                    items(routes, key = { it.routeId }) { route ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -652,12 +665,12 @@ private fun ReportModalDialog(
                                 .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(selected = (route.id == selectedRoute.id), onClick = { selectedRoute = route })
+                            RadioButton(selected = (route.routeId == selectedRoute.routeId), onClick = { selectedRoute = route })
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "${route.id} - ${route.name}",
+                                text = "${route.routeId} - ${route.name}",
                                 fontSize = 13.sp,
-                                fontWeight = if (route.id == selectedRoute.id) FontWeight.Bold else FontWeight.Normal
+                                fontWeight = if (route.routeId == selectedRoute.routeId) FontWeight.Bold else FontWeight.Normal
                             )
                         }
                     }
@@ -679,7 +692,7 @@ private fun ReportModalDialog(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    "Este reporte queda en esta pantalla; no se envían ubicación ni datos al servidor.",
+                    "Se enviarán únicamente ruta, tipo, zona, hora y seudónimo rotativo (sin GPS crudo).",
                     style = MaterialTheme.typography.labelSmall,
                     color = Color(0xFF64748B)
                 )
@@ -709,11 +722,9 @@ private fun PrivacyConsentDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("Puedes consultar rutas sin aceptar. La participación y los reportes requieren tu consentimiento y puedes retirarlo desde el candado de esta pantalla.")
-                Text("En esta versión no se recopila ni transmite ubicación GPS. La ruta y el tipo de reporte permanecen en la pantalla y no son visibles para otras personas. El puntaje y la decisión de consentimiento se guardan en este dispositivo.")
-                Text("Un futuro envío en línea requeriría una acción explícita. Los campos previstos son ID de ruta, tipo de reporte, hora, seudónimo horario y, solo si se habilita aparte, ubicación aproximada. Se publicarían únicamente agregados de camiones, nunca la posición de una persona.")
-                Text("El seudónimo previsto es SHA-256 del ID local del dispositivo y la hora redondeada; rota cada hora. El ID sin procesar no debe salir del dispositivo. El hash es seudónimo, no anonimización: permite vincular reportes de esa hora.")
-                Text("Puedes retirar el consentimiento en cualquier momento. La aplicación no solicita permisos de ubicación mientras no implemente esa función.")
-                Text("Aviso integral: antes de activar servicios en línea deben publicarse identidad y contacto del responsable, finalidades y base de tratamiento, datos tratados, destinatarios y transferencias, conservación, medidas de seguridad, derechos ARCO y mecanismos de revocación. Esos datos del responsable aún deben confirmarse.")
+                Text("Los reportes ciudadanos envían únicamente route_id, report_type, hourly_pseudonym, timestamp y zone. No se recopila ni transmite ubicación GPS cruda.")
+                Text("El seudónimo horario es SHA-256 de un UUID aleatorio guardado de forma cifrada (EncryptedSharedPreferences) más la hora redondeada; rota cada hora.")
+                Text("Si no tienes conexión, el reporte se encola localmente en Room y se reintenta automáticamente al recuperar red.")
             }
         },
         confirmButton = { Button(onClick = onAccept) { Text(if (accepted) "Mantener participación" else "Aceptar participación") } },

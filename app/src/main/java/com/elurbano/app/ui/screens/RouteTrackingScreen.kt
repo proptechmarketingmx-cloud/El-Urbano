@@ -3,13 +3,10 @@ package com.elurbano.app.ui.screens
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Color as AndroidColor
-import android.graphics.Paint
 import android.location.Location
 import android.location.LocationManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,30 +22,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import androidx.core.os.CancellationSignal
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elurbano.app.data.FirestoreReportRepository
 import com.elurbano.app.data.LiveRouteSignalState
 import com.elurbano.app.data.ReportRepository
 import com.elurbano.app.model.BusRoute
 import com.elurbano.app.model.COATZACOALCOS_REFERENCE_POINT
 import com.elurbano.app.model.GeoPointData
+import com.elurbano.app.model.RouteReportType
 import com.elurbano.app.model.loadDemoRouteTracesFromAssets
 import com.elurbano.app.ui.components.AdBanner
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.util.BoundingBox
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Marker
-import org.osmdroid.views.overlay.Polyline
-
-private const val DEFAULT_MAP_ZOOM = 13.8
-private const val USER_GPS_ZOOM = 15.6
+import com.elurbano.app.ui.components.OsmMapView
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,22 +45,28 @@ fun RouteTrackingScreen(
     onBack: () -> Unit,
     onOpenPrivacy: () -> Unit,
     reportBlocked: Boolean,
+    cooldownRemainingSeconds: Int,
+    pendingOfflineCount: Int,
     userReportSuccessMessage: String?,
     onClearSuccessMessage: () -> Unit,
-    onOpenReportDialog: () -> Unit,
+    onSendReport: (RouteReportType) -> Unit,
     reportRepository: ReportRepository? = null
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val activeRepository = remember(context, reportRepository) {
         reportRepository ?: FirestoreReportRepository(context.applicationContext)
     }
-    val liveSignalState by remember(route.id, activeRepository) {
-        activeRepository.observeLiveReports(route.id)
-    }.collectAsState(initial = LiveRouteSignalState())
+
+    // Se pausa automáticamente cuando la app pasa a background (ON_STOP)
+    val liveSignalState by remember(route.routeId, activeRepository) {
+        activeRepository.observeLiveReports(route.routeId)
+    }.collectAsStateWithLifecycle(
+        initialValue = LiveRouteSignalState(),
+        minActiveState = Lifecycle.State.STARTED
+    )
 
     val demoTraces = remember(context) { loadDemoRouteTracesFromAssets(context) }
-    val routeTrace = remember(route.id, demoTraces) { demoTraces[route.id].orEmpty() }
+    val routeTrace = remember(route.routeId, demoTraces) { demoTraces[route.routeId].orEmpty() }
 
     var userPoint by remember { mutableStateOf(COATZACOALCOS_REFERENCE_POINT) }
     var isUsingRealLocation by remember { mutableStateOf(false) }
@@ -136,50 +130,19 @@ fun RouteTrackingScreen(
         }
     }
 
-    val mapView = remember(context) {
-        MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
-            setMultiTouchControls(true)
-            controller.setZoom(DEFAULT_MAP_ZOOM)
-            controller.setCenter(
-                GeoPoint(
-                    COATZACOALCOS_REFERENCE_POINT.latitude,
-                    COATZACOALCOS_REFERENCE_POINT.longitude
-                )
-            )
-        }
-    }
-
-    DisposableEffect(lifecycleOwner, mapView) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onDetach()
-        }
-    }
-
-    LaunchedEffect(route.id, routeTrace, userPoint, isUsingRealLocation, centerOnUserTrigger) {
-        updateTrackingMapOverlays(
-            mapView = mapView,
-            routeTrace = routeTrace,
-            userPoint = userPoint,
-            isUsingRealLocation = isUsingRealLocation,
-            centerOnUser = centerOnUserTrigger > 0,
-            onReferenceMarkerClick = requestUserLocation
-        )
-    }
-
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Mapa de Ruta") },
+                title = {
+                    Column {
+                        Text("Mapa de Ruta • ${route.routeId}")
+                        Text(
+                            text = "Zona: ${route.zone}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF64748B)
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver a rutas")
@@ -204,8 +167,12 @@ fun RouteTrackingScreen(
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                AndroidView(
-                    factory = { mapView },
+                OsmMapView(
+                    routeTrace = routeTrace,
+                    userPoint = userPoint,
+                    isUsingRealLocation = isUsingRealLocation,
+                    centerOnUserTrigger = centerOnUserTrigger,
+                    onReferenceMarkerClick = requestUserLocation,
                     modifier = Modifier.fillMaxSize()
                 )
 
@@ -235,9 +202,9 @@ fun RouteTrackingScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (isUsingRealLocation) {
-                                    "Ubicación GPS activa"
+                                    "Ubicación GPS local activa"
                                 } else {
-                                    "Parada de referencia (toca para usar tu ubicación)"
+                                    "Parada de referencia (toca para centrar)"
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Color(0xFF1E293B)
@@ -304,8 +271,9 @@ fun RouteTrackingScreen(
                         hasDemoTrace = routeTrace.isNotEmpty(),
                         liveSignalState = liveSignalState,
                         reportBlocked = reportBlocked,
-                        onOpenReportDialog = onOpenReportDialog,
-                        onBack = onBack
+                        cooldownRemainingSeconds = cooldownRemainingSeconds,
+                        pendingOfflineCount = pendingOfflineCount,
+                        onSendReport = onSendReport
                     )
                 }
             }
@@ -321,9 +289,12 @@ private fun TrackingBottomSheetCard(
     hasDemoTrace: Boolean,
     liveSignalState: LiveRouteSignalState,
     reportBlocked: Boolean,
-    onOpenReportDialog: () -> Unit,
-    onBack: () -> Unit
+    cooldownRemainingSeconds: Int,
+    pendingOfflineCount: Int,
+    onSendReport: (RouteReportType) -> Unit
 ) {
+    val buttonsEnabled = !reportBlocked && cooldownRemainingSeconds == 0
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
@@ -341,7 +312,11 @@ private fun TrackingBottomSheetCard(
                     .align(Alignment.CenterHorizontally)
                     .width(40.dp)
                     .height(4.dp)
-                    .background(Color(0xFFCBD5E1), RoundedCornerShape(2.dp))
+                    .let { mod ->
+                        mod.then(
+                            Modifier
+                        )
+                    }
             )
 
             Row(
@@ -373,12 +348,14 @@ private fun TrackingBottomSheetCard(
                     else -> Color(0xFF475569)
                 }
                 val badgeText = when {
-                    liveSignalState.hasLiveSignal ->
-                        "En vivo • ${liveSignalState.activeReportsCount} reporte(s)"
+                    liveSignalState.hasSufficientData && liveSignalState.estimatedMinutes != null ->
+                        "ETA ~${liveSignalState.estimatedMinutes} min • ${liveSignalState.activeUsersOnBoard} a bordo"
+                    liveSignalState.activeUsersOnBoard > 0 ->
+                        "${liveSignalState.activeUsersOnBoard} usuario(s) a bordo (15m)"
                     liveSignalState.isOfflineOrUnavailable ->
-                        "Modo local (sin conexión nube)"
+                        "Modo offline"
                     else ->
-                        "Sin reportes recientes"
+                        "Sin datos suficientes"
                 }
 
                 Surface(
@@ -396,7 +373,7 @@ private fun TrackingBottomSheetCard(
             }
 
             Text(
-                text = "${route.id} • ${route.name}",
+                text = "${route.routeId} • ${route.name}",
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
                 color = Color(0xFF0F172A)
@@ -410,106 +387,93 @@ private fun TrackingBottomSheetCard(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
+                val subtitle = buildString {
+                    append(liveSignalState.statusLabel)
+                    if (!hasDemoTrace) {
+                        append(" • Mapa centrado en Coatzacoalcos")
+                    }
+                    if (pendingOfflineCount > 0) {
+                        append(" • $pendingOfflineCount en cola offline")
+                    }
+                }
                 Text(
-                    text = if (hasDemoTrace) {
-                        "Sin reportes recientes para esta ruta. Trazo de demostración (Fase 1)."
-                    } else {
-                        "Sin reportes recientes para esta ruta. Sin trazo demo cargado; centrado en Coatzacoalcos."
-                    },
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF475569)
                 )
             }
 
+            if (cooldownRemainingSeconds > 0) {
+                Text(
+                    text = "Reporte enviado. Puedes volver a reportar en ${cooldownRemainingSeconds}s.",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color(0xFF047857),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            // Dos botones grandes obligatorios: ON_BOARD y JUST_PASSED
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedButton(
-                    onClick = onBack,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Volver")
-                }
-
                 Button(
-                    onClick = onOpenReportDialog,
-                    modifier = Modifier.weight(1.4f),
-                    shape = RoundedCornerShape(12.dp),
+                    onClick = { onSendReport(RouteReportType.ON_BOARD) },
+                    enabled = buttonsEnabled,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (reportBlocked) Color(0xFF64748B) else MaterialTheme.colorScheme.primary
+                        containerColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.Default.ThumbUp,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        imageVector = Icons.Default.DirectionsBus,
+                        contentDescription = "Reportar voy a bordo",
+                        modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (reportBlocked) "Reportes pausados" else "Reportar esta ruta")
+                    Text(
+                        text = if (cooldownRemainingSeconds > 0) {
+                            "Espera ${cooldownRemainingSeconds}s"
+                        } else {
+                            "ON_BOARD\nVoy a bordo"
+                        },
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = { onSendReport(RouteReportType.JUST_PASSED) },
+                    enabled = buttonsEnabled,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ThumbUp,
+                        contentDescription = "Reportar acaba de pasar",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (cooldownRemainingSeconds > 0) {
+                            "Espera ${cooldownRemainingSeconds}s"
+                        } else {
+                            "JUST_PASSED\nAcaba de pasar"
+                        },
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
     }
-}
-
-private fun updateTrackingMapOverlays(
-    mapView: MapView,
-    routeTrace: List<GeoPointData>,
-    userPoint: GeoPointData,
-    isUsingRealLocation: Boolean,
-    centerOnUser: Boolean,
-    onReferenceMarkerClick: () -> Unit
-) {
-    mapView.overlays.clear()
-
-    val traceGeoPoints = routeTrace.map { GeoPoint(it.latitude, it.longitude) }
-    if (traceGeoPoints.isNotEmpty()) {
-        val polyline = Polyline(mapView).apply {
-            setPoints(traceGeoPoints)
-            outlinePaint.color = AndroidColor.parseColor("#1E88E5")
-            outlinePaint.strokeWidth = 10f
-            outlinePaint.strokeCap = Paint.Cap.ROUND
-            outlinePaint.strokeJoin = Paint.Join.ROUND
-        }
-        mapView.overlays.add(polyline)
-    }
-
-    val userGeoPoint = GeoPoint(userPoint.latitude, userPoint.longitude)
-    val userMarker = Marker(mapView).apply {
-        position = userGeoPoint
-        title = if (isUsingRealLocation) "Tu ubicación" else "Parada de referencia"
-        snippet = if (isUsingRealLocation) {
-            "Ubicación GPS actual"
-        } else {
-            "Parada de referencia (toca para usar tu ubicación)"
-        }
-        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-        setOnMarkerClickListener { marker, _ ->
-            marker.showInfoWindow()
-            if (!isUsingRealLocation) {
-                onReferenceMarkerClick()
-            }
-            true
-        }
-    }
-    mapView.overlays.add(userMarker)
-
-    mapView.post {
-        if (centerOnUser) {
-            mapView.controller.setZoom(if (isUsingRealLocation) USER_GPS_ZOOM else DEFAULT_MAP_ZOOM)
-            mapView.controller.animateTo(userGeoPoint)
-        } else if (traceGeoPoints.size >= 2) {
-            val boundingPoints = traceGeoPoints + userGeoPoint
-            val bbox = BoundingBox.fromGeoPoints(boundingPoints)
-            mapView.zoomToBoundingBox(bbox, false, 96)
-        } else {
-            mapView.controller.setZoom(DEFAULT_MAP_ZOOM)
-            mapView.controller.setCenter(userGeoPoint)
-        }
-    }
-    mapView.invalidate()
 }
 
 private fun hasLocationPermission(context: Context): Boolean =

@@ -53,20 +53,30 @@ jobs:
               errors.append("app/src/main/assets/catalogo_rutas.json differs from docs/data/catalogo_rutas.json")
 
           routes = catalog.get("routes", [])
+          asset_routes = asset_catalog.get("routes", [])
           if catalog.get("total_rutas") != 15 or len(routes) != 15:
               errors.append(f"Expected 15 routes, got total_rutas={catalog.get('total_rutas')} len={len(routes)}")
 
-          seen_ids = set()
+          seen_ids = []
           for route in routes:
-              rid = route.get("id", "")
+              rid = route.get("route_id", "")
+              name = route.get("name", "")
+              zone = route.get("zone", "")
+              points = route.get("reference_points", [])
               if not rid or rid in seen_ids:
-                  errors.append(f"Duplicate or empty route id: {rid!r}")
-              seen_ids.add(rid)
-              labels = route.get("reference_labels", [])
-              if not (2 <= len(labels) <= 3):
-                  errors.append(f"Route {rid} must have 2-3 reference_labels, got {len(labels)}")
+                  errors.append(f"Duplicate or empty route_id: {rid!r}")
+              seen_ids.append(rid)
+              if not name or not zone:
+                  errors.append(f"Route {rid} missing required name or zone")
+              if not isinstance(points, list) or not (2 <= len(points) <= 6):
+                  errors.append(f"Route {rid} must have 2-6 reference_points, got {points!r}")
               if "coordinates" in route:
                   errors.append(f"Route {rid} must not include 'coordinates' (T010 restriction)")
+
+          asset_ids = [r.get("route_id", "") for r in asset_routes]
+          if seen_ids != asset_ids or set(seen_ids) != set(asset_ids):
+              errors.append(f"route_id mismatch between docs/data/catalogo_rutas.json ({seen_ids}) and app/src/main/assets/catalogo_rutas.json ({asset_ids})")
+          seen_ids = set(seen_ids)
 
           # 2. Validate demo_routes.geojson
           geojson_path = pathlib.Path("app/src/main/assets/demo_routes.geojson")

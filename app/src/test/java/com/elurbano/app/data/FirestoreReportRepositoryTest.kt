@@ -10,23 +10,26 @@ import org.junit.Test
 class FirestoreReportRepositoryTest {
 
     @Test
-    fun payloadContainsOnlyAllowedSchemaFieldsWithoutRawGps() {
-        val pseudonym = HourlyPseudonymizer.create("device-test-01", 1_700_000_000_000L)
+    fun payloadContainsExactFiveRequiredFieldsWithoutRawGps() {
+        val pseudonym = HourlyPseudonymizer.create("uuid-install-01", 1_700_000_000_000L)
         val payload = FirestoreReportRepository.buildValidatedPayload(
-            routeId = "R01",
+            routeId = "R03",
             reportType = RouteReportType.JUST_PASSED,
             hourlyPseudonym = pseudonym,
-            timestampMillis = 1_700_000_005_000L
+            timestampMillis = 1_700_000_005_000L,
+            zone = "Poniente-Costa"
         )
 
         val map = payload.toFirestoreMap()
+        assertEquals(5, map.size)
         assertEquals(LiveReportPayload.ALLOWED_KEYS, map.keys)
-        assertEquals("R01", map[LiveReportPayload.KEY_ROUTE_ID])
+        assertEquals("R03", map[LiveReportPayload.KEY_ROUTE_ID])
         assertEquals("JUST_PASSED", map[LiveReportPayload.KEY_REPORT_TYPE])
         assertEquals(pseudonym, map[LiveReportPayload.KEY_HOURLY_PSEUDONYM])
         assertEquals(1_700_000_005_000L, map[LiveReportPayload.KEY_TIMESTAMP])
+        assertEquals("Poniente-Costa", map[LiveReportPayload.KEY_ZONE])
 
-        val forbiddenKeys = listOf("lat", "lon", "latitude", "longitude", "accuracy", "deviceId", "gps")
+        val forbiddenKeys = listOf("lat", "lon", "lng", "location", "latitude", "longitude", "accuracy", "deviceId", "gps")
         forbiddenKeys.forEach { forbidden ->
             assertFalse("No debe incluir campo prohibido $forbidden", map.containsKey(forbidden))
         }
@@ -34,12 +37,25 @@ class FirestoreReportRepositoryTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun payloadRejectsBlankRouteId() {
-        val pseudonym = HourlyPseudonymizer.create("device-test-01", 1_700_000_000_000L)
+        val pseudonym = HourlyPseudonymizer.create("uuid-install-01", 1_700_000_000_000L)
         FirestoreReportRepository.buildValidatedPayload(
             routeId = "   ",
             reportType = RouteReportType.ON_BOARD,
             hourlyPseudonym = pseudonym,
-            timestampMillis = 1_700_000_005_000L
+            timestampMillis = 1_700_000_005_000L,
+            zone = "Centro-Poniente"
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun payloadRejectsBlankZone() {
+        val pseudonym = HourlyPseudonymizer.create("uuid-install-01", 1_700_000_000_000L)
+        FirestoreReportRepository.buildValidatedPayload(
+            routeId = "R01",
+            reportType = RouteReportType.ON_BOARD,
+            hourlyPseudonym = pseudonym,
+            timestampMillis = 1_700_000_005_000L,
+            zone = " "
         )
     }
 
@@ -49,28 +65,17 @@ class FirestoreReportRepositoryTest {
             routeId = "R02",
             reportType = RouteReportType.ON_BOARD,
             hourlyPseudonym = "plain-device-id",
-            timestampMillis = 1_700_000_005_000L
+            timestampMillis = 1_700_000_005_000L,
+            zone = "Centro-Poniente"
         )
     }
 
     @Test
-    fun aggregateLiveSignalsFiltersExpiredAndOtherRouteReports() {
-        val now = 1_700_000_900_000L
-        val pseudonymA = HourlyPseudonymizer.create("device-a", now)
-        val pseudonymB = HourlyPseudonymizer.create("device-b", now)
-
-        val reports = listOf(
-            LiveReportPayload("R01", "ON_BOARD", pseudonymA, now - 60_000L),
-            LiveReportPayload("R01", "JUST_PASSED", pseudonymB, now - 120_000L),
-            LiveReportPayload("R01", "JUST_PASSED", pseudonymA, now - 20 * 60_000L), // expirado
-            LiveReportPayload("R02", "ON_BOARD", pseudonymB, now - 30_000L) // otra ruta
-        )
-
-        val state = FirestoreReportRepository.aggregateLiveSignals("R01", reports, now)
-        assertTrue(state.hasLiveSignal)
-        assertTrue(state.isSyncedWithCloud)
-        assertFalse(state.isOfflineOrUnavailable)
-        assertEquals(2, state.activeReportsCount)
-        assertEquals(now - 60_000L, state.latestReportTimestampMillis)
+    fun routeIdValidationChecksOfficialCatalogIds() {
+        val catalogIds = setOf("R01", "R03", "R15")
+        assertTrue(FirestoreReportRepository.isValidRouteId("R01", catalogIds))
+        assertFalse(FirestoreReportRepository.isValidRouteId("R99", catalogIds))
+        assertFalse(FirestoreReportRepository.isValidRouteId("R99"))
+        assertTrue(FirestoreReportRepository.isValidRouteId("R15"))
     }
 }

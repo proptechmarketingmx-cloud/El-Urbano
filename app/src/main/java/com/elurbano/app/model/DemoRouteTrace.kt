@@ -21,7 +21,7 @@ fun loadDemoRouteTracesFromAssets(context: Context): Map<String, List<GeoPointDa
 }
 
 fun parseDemoRouteTraces(geoJson: String): Map<String, List<GeoPointData>> {
-    val root = JsonCursor(geoJson).parseValue() as? Map<*, *> ?: return emptyMap()
+    val root = parseJsonValue(geoJson) as? Map<*, *> ?: return emptyMap()
     val features = root["features"] as? List<*> ?: return emptyMap()
 
     val result = linkedMapOf<String, List<GeoPointData>>()
@@ -49,6 +49,8 @@ fun parseDemoRouteTraces(geoJson: String): Map<String, List<GeoPointData>> {
     }
     return result
 }
+
+internal fun parseJsonValue(input: String): Any? = JsonCursor(input).parseValue()
 
 private class JsonCursor(private val input: String) {
     private var index = 0

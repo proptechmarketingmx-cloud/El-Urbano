@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isValidRouteId(routeId) {
+      return routeId is string
+          && routeId in [
+            'R01', 'R02', 'R03', 'R04', 'R05',
+            'R06', 'R07', 'R08', 'R09', 'R10',
+            'R11', 'R12', 'R13', 'R14', 'R15'
+          ];
+    }
+
+    function isValidPseudonym(pseudonym) {
+      return pseudonym is string
+          && pseudonym.size() == 64
+          && pseudonym.matches('^[0-9a-f]{64}$');
+    }
+
+    match /reports/{reportId} {
+      allow read: if true;
+
+      allow create: if request.resource.data.keys().hasOnly([
+                        'route_id',
+                        'report_type',
+                        'hourly_pseudonym',
+                        'timestamp',
+                        'zone'
+                      ])
+                    && request.resource.data.keys().size() == 5
+                    && isValidRouteId(request.resource.data.route_id)
+                    && request.resource.data.report_type in ['ON_BOARD', 'JUST_PASSED']
+                    && isValidPseudonym(request.resource.data.hourly_pseudonym)
+                    && request.resource.data.zone is string
+                    && request.resource.data.zone.size() > 0
+                    && request.resource.data.zone.size() <= 64
+                    && request.resource.data.timestamp is int
+                    && request.resource.data.timestamp > (request.time.toMillis() - 3600000)
+                    && request.resource.data.timestamp <= (request.time.toMillis() + 60000)
+                    // Rate limit atómico: máximo 10 escrituras por hourly_pseudonym por hora
+                    && getAfter(/databases/$(database)/documents/rate_limits/$(request.resource.data.hourly_pseudonym)).data.count <= 10
+                    && getAfter(/databases/$(database)/documents/rate_limits/$(request.resource.data.hourly_pseudonym)).data.window_start >= (request.time.toMillis() - 3600000);
+
+      allow update, delete: if false;
+    }
+
+    match /rate_limits/{pseudonym} {
+      allow read: if false;
+
+      allow create: if isValidPseudonym(pseudonym)
+                    && request.resource.data.keys().hasOnly(['count', 'window_start'])
+                    && request.resource.data.keys().size() == 2
+                    && request.resource.data.count == 1
+                    && request.resource.data.window_start is int
+                    && request.resource.data.window_start >= (request.time.toMillis() - 60000)
+                    && request.resource.data.window_start <= (request.time.toMillis() + 60000);
+
+      allow update: if isValidPseudonym(pseudonym)
+                    && request.resource.data.keys().hasOnly(['count', 'window_start'])
+                    && request.resource.data.keys().size() == 2
+                    && request.resource.data.window_start is int
+                    && (
+                      // Ventana vigente (<= 1 hora): incrementa en 1 hasta máx 10
+                      (request.resource.data.window_start == resource.data.window_start
+                        && (request.time.toMillis() - resource.data.window_start) < 3600000
+                        && resource.data.count is int
+                        && resource.data.count < 10
+                        && request.resource.data.count == resource.data.count + 1)
+                      ||
+                      // Ventana expirada (> 1 hora): reinicia contador a 1
+                      ((request.time.toMillis() - resource.data.window_start) >= 3600000
+                        && request.resource.data.count == 1
+                        && request.resource.data.window_start >= (request.time.toMillis() - 60000)
+                        && request.resource.data.window_start <= (request.time.toMillis() + 60000))
+                    );
+
+      allow delete: if false;
+    }
+  }
+}

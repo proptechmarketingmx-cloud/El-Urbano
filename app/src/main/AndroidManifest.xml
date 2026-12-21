@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Permisos opcionales de ubicación en primer plano para centrar el mapa OSMDroid
-         (solicitados en tiempo de ejecución; prohibido ACCESS_BACKGROUND_LOCATION y envío de GPS crudo en Fase 1) -->
+         (solicitados en tiempo de ejecución; prohibido rastreo en segundo plano ni envío de GPS crudo en Fase 1) -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 

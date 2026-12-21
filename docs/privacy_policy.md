@@ -26,11 +26,12 @@ Los datos tratados se utilizan exclusivamente para las siguientes finalidades pr
 ## 3. Datos Recabados y Tratamiento
 Para operar la funcionalidad básica de consulta de rutas **no se recopilan datos personales**.
 
-Al aceptar participar voluntariamente enviando reportes ciudadanos, únicamente se procesan y transmiten los siguientes campos mínimos:
-- **ID anónimo / seudónimo horario de sesión (`hourlyPseudonym`):** Hash criptográfico (`SHA-256`) generado localmente a partir de un identificador técnico y la hora redondeada; **rota cada hora** para impedir el seguimiento continuo entre sesiones.
-- **Identificador de ruta (`routeId`):** Ruta de camión seleccionada por el usuario.
-- **Tipo de reporte (`reportType`):** `"ON_BOARD"` (*Voy a bordo*) o `"JUST_PASSED"` (*Acaba de pasar*).
-- **Marca de tiempo (`timestamp`):** Momento del reporte para calcular vigencia en la ventana de tiempo real.
+Al aceptar participar voluntariamente enviando reportes ciudadanos, únicamente se procesan y transmiten los siguientes 5 campos mínimos:
+- **ID anónimo / seudónimo horario de sesión (`hourly_pseudonym`):** Hash criptográfico (`SHA-256`) generado localmente a partir de un UUID aleatorio por instalación almacenado de forma cifrada (`EncryptedSharedPreferences`) y la hora redondeada; **rota cada hora** para impedir el seguimiento continuo entre sesiones.
+- **Identificador de ruta (`route_id`):** Ruta de camión seleccionada del catálogo oficial (`R01`–`R15`).
+- **Tipo de reporte (`report_type`):** `"ON_BOARD"` (*Voy a bordo*) o `"JUST_PASSED"` (*Acaba de pasar*).
+- **Marca de tiempo (`timestamp`):** Momento del reporte para calcular vigencia y decaimiento en la ventana de tiempo real.
+- **Zona (`zone`):** Zona general de operación de la ruta (ej. `"Poniente-Costa"`, `"Las Dunas"`).
 
 ### Regla estricta sobre ubicación GPS y privacidad
 - **No se recopila ni transmite ubicación GPS cruda** de las personas en los reportes ciudadanos enviados al servidor.
