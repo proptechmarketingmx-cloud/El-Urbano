@@ -71,7 +71,7 @@
   - Descripción: reducir el gasto de batería y de datos para usuarios con planes de prepago.
   - Depende de: T001.
   - Obstáculos: el GPS continuo agota la batería; iOS y Android limitan la ubicación en segundo plano.
-  - Terminado cuando: se documenta la estrategia de muestreo adaptativo y las limitaciones de cada plataforma. 
+  - Terminado cuando: se documenta la estrategia de muestreo adaptativo y las limitaciones de cada plataforma.
 - [✅] T010 - Definición de catálogo base de rutas y puntos de referencia (Arranque en frío).
   - Descripción: Crear un catálogo ligero con los nombres oficiales de las 15 rutas de Coatzacoalcos y 2-3 puntos de referencia generales por ruta (ej. "UV Campus", "Malecón"), sin incluir trazos GPS detallados ni datos protegidos de terceros.
   - Depende de: ninguna.
