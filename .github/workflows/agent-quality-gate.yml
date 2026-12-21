@@ -141,8 +141,8 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # ELIMINADO: El paso "Set up Android SDK" causaba el fallo.
+      # ubuntu-latest ya tiene el SDK preinstalado y ANDROID_HOME configurado.
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
