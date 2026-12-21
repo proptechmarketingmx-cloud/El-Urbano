@@ -151,7 +151,7 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleDebug --no-daemon
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace
 
       - name: Upload test reports on failure or success
         if: always()
