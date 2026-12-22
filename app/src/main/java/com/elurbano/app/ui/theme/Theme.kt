@@ -1,42 +1,46 @@
 package com.elurbano.app.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme = darkColorScheme(
-    primary = PrimaryBlue,
+    primary = Color(0xFF90CAF9),
+    onPrimary = Color(0xFF003258),
     secondary = SecondaryOrange,
-    background = DarkNavy
+    onSecondary = Color.White,
+    background = DarkNavy,
+    onBackground = md_theme_dark_onSurface,
+    surface = md_theme_dark_surface,
+    onSurface = md_theme_dark_onSurface,
+    onSurfaceVariant = md_theme_dark_onSurfaceVariant
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = PrimaryBlue,
+    onPrimary = OnPrimaryWhite,
     secondary = SecondaryOrange,
+    onSecondary = Color.White,
     background = SurfaceLight,
-    surface = CardBackground
+    onBackground = TextPrimary,
+    surface = CardBackground,
+    onSurface = TextPrimary,
+    onSurfaceVariant = md_theme_light_onSurfaceVariant,
+    error = md_theme_light_error,
+    onError = Color.White,
+    errorContainer = md_theme_light_errorContainer,
+    onErrorContainer = md_theme_light_onErrorContainer
 )
 
 @Composable
 fun ElUrbanoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,

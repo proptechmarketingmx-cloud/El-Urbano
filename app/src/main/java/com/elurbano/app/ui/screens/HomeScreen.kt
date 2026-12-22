@@ -68,6 +68,7 @@ fun HomeScreen(viewModel: ElUrbanoViewModel = viewModel()) {
         val liveRoute = allRoutes.firstOrNull { it.routeId == activeRoute.routeId } ?: activeRoute
         RouteTrackingScreen(
             route = liveRoute,
+            isOnline = isOnline,
             onBack = { selectedRoute = null },
             onOpenPrivacy = { viewModel.openPrivacyDialog() },
             reportBlocked = reportBlocked,
@@ -228,8 +229,21 @@ fun RouteListScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(Color(0xFFF1F5F9))
+                .background(MaterialTheme.colorScheme.background)
         ) {
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "⚠️ Datos de demostración (Fase 1)",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+
             if (!isOnline || pendingOfflineCount > 0) {
                 Surface(
                     color = Color(0xFFFEF3C7),
@@ -532,6 +546,7 @@ fun RouteCardItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -621,8 +636,8 @@ fun RouteCardItem(
                 OutlinedButton(
                     onClick = onReportThisRoute,
                     enabled = reportEnabled,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    modifier = Modifier.height(32.dp)
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
                     Icon(imageVector = Icons.Default.ThumbUp, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -661,6 +676,7 @@ private fun ReportModalDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                 .clickable { selectedRoute = route }
                                 .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically

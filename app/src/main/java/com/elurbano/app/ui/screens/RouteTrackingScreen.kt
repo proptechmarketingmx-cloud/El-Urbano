@@ -1,12 +1,8 @@
 package com.elurbano.app.ui.screens
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,11 +33,13 @@ import com.elurbano.app.model.RouteReportType
 import com.elurbano.app.model.loadDemoRouteTracesFromAssets
 import com.elurbano.app.ui.components.AdBanner
 import com.elurbano.app.ui.components.OsmMapView
+import com.elurbano.app.ui.components.rememberLocationPermissionController
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RouteTrackingScreen(
     route: BusRoute,
+    isOnline: Boolean = true,
     onBack: () -> Unit,
     onOpenPrivacy: () -> Unit,
     reportBlocked: Boolean,
@@ -96,32 +94,18 @@ fun RouteTrackingScreen(
         )
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (granted) {
-            resolveDeviceLocation()
-        } else {
+    val permissionController = rememberLocationPermissionController(
+        onPermissionGranted = resolveDeviceLocation,
+        onPermissionDenied = { message ->
             isUsingRealLocation = false
             userPoint = COATZACOALCOS_REFERENCE_POINT
-            locationNotice = "Permiso de ubicación denegado. Mostrando parada de referencia."
+            locationNotice = message
             centerOnUserTrigger++
         }
-    }
+    )
 
     val requestUserLocation: () -> Unit = {
-        if (hasLocationPermission(context)) {
-            resolveDeviceLocation()
-        } else {
-            permissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                )
-            )
-        }
+        permissionController.requestLocation()
     }
 
     DisposableEffect(Unit) {
@@ -172,6 +156,7 @@ fun RouteTrackingScreen(
                     userPoint = userPoint,
                     isUsingRealLocation = isUsingRealLocation,
                     centerOnUserTrigger = centerOnUserTrigger,
+                    isOnline = isOnline,
                     onReferenceMarkerClick = requestUserLocation,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -475,10 +460,6 @@ private fun TrackingBottomSheetCard(
         }
     }
 }
-
-private fun hasLocationPermission(context: Context): Boolean =
-    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
 private fun fetchDeviceLocation(
     context: Context,
