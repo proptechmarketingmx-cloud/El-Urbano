@@ -17,6 +17,13 @@ service cloud.firestore {
           && pseudonym.matches('^[0-9a-f]{64}$');
     }
 
+    function isWithinRateLimit(pseudonym) {
+      let rateLimitPath = /databases/$(database)/documents/rate_limits/$(pseudonym);
+      return existsAfter(rateLimitPath)
+          && getAfter(rateLimitPath).data.count <= 10
+          && getAfter(rateLimitPath).data.window_start >= (request.time.toMillis() - 3600000);
+    }
+
     match /reports/{reportId} {
       allow read: if true;
 
@@ -37,9 +44,8 @@ service cloud.firestore {
                     && request.resource.data.timestamp is int
                     && request.resource.data.timestamp > (request.time.toMillis() - 3600000)
                     && request.resource.data.timestamp <= (request.time.toMillis() + 60000)
-                    // Rate limit atómico: máximo 10 escrituras por hourly_pseudonym por hora
-                    && getAfter(/databases/$(database)/documents/rate_limits/$(request.resource.data.hourly_pseudonym)).data.count <= 10
-                    && getAfter(/databases/$(database)/documents/rate_limits/$(request.resource.data.hourly_pseudonym)).data.window_start >= (request.time.toMillis() - 3600000);
+                    // Rate limit atómico: verifica existencia antes de leer .data (máx 10/hora)
+                    && isWithinRateLimit(request.resource.data.hourly_pseudonym);
 
       allow update, delete: if false;
     }

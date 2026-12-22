@@ -47,6 +47,11 @@ import org.osmdroid.views.overlay.Polyline
 private const val DEFAULT_MAP_ZOOM = 13.8
 private const val USER_GPS_ZOOM = 15.6
 
+private class OsmOverlayState {
+    var polyline: Polyline? = null
+    var userMarker: Marker? = null
+}
+
 @Composable
 fun OsmMapView(
     routeTrace: List<GeoPointData>,
@@ -85,6 +90,8 @@ fun OsmMapView(
         }
     }
 
+    val overlayState = remember(mapView) { OsmOverlayState() }
+
     LaunchedEffect(isOnline, mapView) {
         mapView.setUseDataConnection(isOnline)
     }
@@ -100,6 +107,8 @@ fun OsmMapView(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            overlayState.polyline = null
+            overlayState.userMarker = null
             mapView.overlays.clear()
             mapView.onDetach()
         }
@@ -108,6 +117,7 @@ fun OsmMapView(
     LaunchedEffect(routeTrace, userPoint, isUsingRealLocation, centerOnUserTrigger) {
         updateTrackingMapOverlays(
             mapView = mapView,
+            overlayState = overlayState,
             routeTrace = routeTrace,
             userPoint = userPoint,
             isUsingRealLocation = isUsingRealLocation,
@@ -177,45 +187,53 @@ fun OsmMapView(
 
 private fun updateTrackingMapOverlays(
     mapView: MapView,
+    overlayState: OsmOverlayState,
     routeTrace: List<GeoPointData>,
     userPoint: GeoPointData,
     isUsingRealLocation: Boolean,
     centerOnUser: Boolean,
     onReferenceMarkerClick: () -> Unit
 ) {
-    mapView.overlays.clear()
-
     val traceGeoPoints = routeTrace.map { GeoPoint(it.latitude, it.longitude) }
     if (traceGeoPoints.isNotEmpty()) {
-        val polyline = Polyline(mapView).apply {
-            setPoints(traceGeoPoints)
+        val polyline = overlayState.polyline ?: Polyline(mapView).apply {
             outlinePaint.color = AndroidColor.parseColor("#1565C0")
             outlinePaint.strokeWidth = 10f
             outlinePaint.strokeCap = Paint.Cap.ROUND
             outlinePaint.strokeJoin = Paint.Join.ROUND
+        }.also { created ->
+            overlayState.polyline = created
+            mapView.overlays.add(created)
         }
-        mapView.overlays.add(polyline)
+        polyline.setPoints(traceGeoPoints)
+    } else {
+        overlayState.polyline?.let { existing ->
+            mapView.overlays.remove(existing)
+            overlayState.polyline = null
+        }
     }
 
     val userGeoPoint = GeoPoint(userPoint.latitude, userPoint.longitude)
-    val userMarker = Marker(mapView).apply {
-        position = userGeoPoint
-        title = if (isUsingRealLocation) "Tu ubicación" else "Parada de referencia"
-        snippet = if (isUsingRealLocation) {
-            "Ubicación GPS actual"
-        } else {
-            "Parada de referencia (toca para centrar)"
-        }
+    val userMarker = overlayState.userMarker ?: Marker(mapView).apply {
         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-        setOnMarkerClickListener { marker, _ ->
-            marker.showInfoWindow()
-            if (!isUsingRealLocation) {
-                onReferenceMarkerClick()
-            }
-            true
-        }
+    }.also { created ->
+        overlayState.userMarker = created
+        mapView.overlays.add(created)
     }
-    mapView.overlays.add(userMarker)
+    userMarker.position = userGeoPoint
+    userMarker.title = if (isUsingRealLocation) "Tu ubicación" else "Parada de referencia"
+    userMarker.snippet = if (isUsingRealLocation) {
+        "Ubicación GPS actual"
+    } else {
+        "Parada de referencia (toca para centrar)"
+    }
+    userMarker.setOnMarkerClickListener { marker, _ ->
+        marker.showInfoWindow()
+        if (!isUsingRealLocation) {
+            onReferenceMarkerClick()
+        }
+        true
+    }
 
     mapView.post {
         if (centerOnUser) {
