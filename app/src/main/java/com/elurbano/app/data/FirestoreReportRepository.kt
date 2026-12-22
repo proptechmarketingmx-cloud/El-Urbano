@@ -200,7 +200,7 @@ class FirestoreReportRepository(
                     routeId = item.routeId,
                     reportType = item.reportType,
                     hourlyPseudonym = item.hourlyPseudonym,
-                    timestamp = nowMillisProvider(),
+                    timestamp = item.timestamp,
                     zone = item.zone
                 )
             }.getOrNull()

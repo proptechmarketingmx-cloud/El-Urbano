@@ -119,7 +119,8 @@ class RouteCatalogLoader(
                 require(points.size >= 2) { "reference_points insuficientes en $routeId" }
 
                 val letrero = "${points.first().uppercase()} - ${points.last().uppercase()}"
-                val bgColor = ROUTE_COLORS_HEX[i % ROUTE_COLORS_HEX.size]
+                val colorIndex = (routeId.hashCode() and Int.MAX_VALUE) % ROUTE_COLORS_HEX.size
+                val bgColor = ROUTE_COLORS_HEX[colorIndex]
                 val textColor = if (bgColor in DARK_BG_COLORS) 0xFFFFFFFFL else 0xFF000000L
 
                 result.add(

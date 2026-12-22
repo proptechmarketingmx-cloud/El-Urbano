@@ -30,32 +30,19 @@ import com.elurbano.app.model.BusRoute
 import com.elurbano.app.model.RouteReportType
 import com.elurbano.app.model.TrustProfile
 import com.elurbano.app.ui.viewmodel.ElUrbanoViewModel
+import com.elurbano.app.ui.viewmodel.RouteListActions
+import com.elurbano.app.ui.viewmodel.RouteListUiState
 
 @Composable
 fun HomeScreen(viewModel: ElUrbanoViewModel = viewModel()) {
     val allRoutes by viewModel.routes.collectAsStateWithLifecycle()
-    val filteredRoutes by viewModel.filteredRoutes.collectAsStateWithLifecycle()
-    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val availableZones by viewModel.availableZones.collectAsStateWithLifecycle()
-    val selectedZone by viewModel.selectedZone.collectAsStateWithLifecycle()
+    val uiState by viewModel.routeListUiState.collectAsStateWithLifecycle()
     val hasConsentDecision by viewModel.hasConsentDecision.collectAsStateWithLifecycle()
-    val privacyAccepted by viewModel.privacyAccepted.collectAsStateWithLifecycle()
     val showPrivacyDialog by viewModel.showPrivacyDialog.collectAsStateWithLifecycle()
-    val trustProfile by viewModel.trustProfile.collectAsStateWithLifecycle()
-    val cooldownRemainingSeconds by viewModel.cooldownRemainingSeconds.collectAsStateWithLifecycle()
-    val feedbackMessage by viewModel.feedbackMessage.collectAsStateWithLifecycle()
-    val manuallyConfirmedRoute by viewModel.manuallyConfirmedRoute.collectAsStateWithLifecycle()
-    val isCatalogLoading by viewModel.isCatalogLoading.collectAsStateWithLifecycle()
-    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
-    val pendingOfflineCount by viewModel.pendingReportsCount.collectAsStateWithLifecycle()
 
-    var isTravelingInBus by remember { mutableStateOf(false) }
-    var currentDetectedRoute by remember { mutableStateOf<BusRoute?>(null) }
     var showReportModal by remember { mutableStateOf(false) }
     var modalSuggestedRoute by remember { mutableStateOf<BusRoute?>(null) }
     var selectedRoute by remember { mutableStateOf<BusRoute?>(null) }
-
-    val reportBlocked = trustProfile.isTemporarilyBlocked(System.currentTimeMillis())
 
     if (selectedRoute != null) {
         BackHandler {
@@ -68,61 +55,52 @@ fun HomeScreen(viewModel: ElUrbanoViewModel = viewModel()) {
         val liveRoute = allRoutes.firstOrNull { it.routeId == activeRoute.routeId } ?: activeRoute
         RouteTrackingScreen(
             route = liveRoute,
-            isOnline = isOnline,
+            isOnline = uiState.isOnline,
             onBack = { selectedRoute = null },
-            onOpenPrivacy = { viewModel.openPrivacyDialog() },
-            reportBlocked = reportBlocked,
-            cooldownRemainingSeconds = cooldownRemainingSeconds,
-            pendingOfflineCount = pendingOfflineCount,
-            userReportSuccessMessage = feedbackMessage,
-            onClearSuccessMessage = { viewModel.clearFeedbackMessage() },
+            onOpenPrivacy = viewModel::openPrivacyDialog,
+            reportBlocked = uiState.reportBlocked,
+            cooldownRemainingSeconds = uiState.cooldownRemainingSeconds,
+            pendingOfflineCount = uiState.pendingOfflineCount,
+            userReportSuccessMessage = uiState.feedbackMessage,
+            onClearSuccessMessage = viewModel::clearFeedbackMessage,
             onSendReport = { reportType -> viewModel.sendReport(liveRoute, reportType) },
             reportRepository = viewModel.reportRepository
         )
     } else {
-        RouteListScreen(
-            searchQuery = searchQuery,
-            onSearchQueryChange = viewModel::updateSearchQuery,
-            availableZones = availableZones,
-            selectedZone = selectedZone,
-            onSelectZone = viewModel::selectZone,
-            allRoutesCount = allRoutes.size,
-            filteredRoutes = filteredRoutes,
-            isCatalogLoading = isCatalogLoading,
-            isOnline = isOnline,
-            pendingOfflineCount = pendingOfflineCount,
-            privacyAccepted = privacyAccepted,
-            trustProfile = trustProfile,
-            reportBlocked = reportBlocked,
-            cooldownRemainingSeconds = cooldownRemainingSeconds,
-            isTravelingInBus = isTravelingInBus,
-            currentDetectedRoute = currentDetectedRoute,
-            onToggleSimulation = {
-                isTravelingInBus = !isTravelingInBus
-                currentDetectedRoute = if (isTravelingInBus) allRoutes.firstOrNull() else null
-            },
-            manuallyConfirmedRoute = manuallyConfirmedRoute,
-            onFinalizeManualConfirmation = viewModel::finalizeManualConfirmation,
-            userReportSuccessMessage = feedbackMessage,
-            onClearSuccessMessage = viewModel::clearFeedbackMessage,
-            onOpenPrivacy = viewModel::openPrivacyDialog,
-            onRouteSelected = { selectedRoute = it },
-            onQuickSawRoute = { route -> viewModel.sendReport(route, RouteReportType.JUST_PASSED) },
-            onOpenReportModal = {
-                if (!privacyAccepted) {
-                    viewModel.openPrivacyDialog()
-                } else if (!reportBlocked && cooldownRemainingSeconds == 0 && allRoutes.isNotEmpty()) {
-                    modalSuggestedRoute = currentDetectedRoute
-                    showReportModal = true
+        val actions = remember(viewModel) {
+            RouteListActions(
+                onSearchQueryChange = viewModel::updateSearchQuery,
+                onSelectZone = viewModel::selectZone,
+                onToggleSimulation = viewModel::toggleSimulation,
+                onFinalizeManualConfirmation = viewModel::finalizeManualConfirmation,
+                onClearFeedbackMessage = viewModel::clearFeedbackMessage,
+                onOpenPrivacy = viewModel::openPrivacyDialog,
+                onRouteSelected = { selectedRoute = it },
+                onQuickSawRoute = { route -> viewModel.sendReport(route, RouteReportType.JUST_PASSED) },
+                onOpenReportModal = {
+                    val currentState = viewModel.routeListUiState.value
+                    if (!currentState.privacyAccepted) {
+                        viewModel.openPrivacyDialog()
+                    } else if (!currentState.reportBlocked &&
+                        currentState.cooldownRemainingSeconds == 0 &&
+                        viewModel.routes.value.isNotEmpty()
+                    ) {
+                        modalSuggestedRoute = currentState.currentDetectedRoute
+                        showReportModal = true
+                    }
                 }
-            }
+            )
+        }
+        RouteListScreen(
+            uiState = uiState,
+            actions = actions
         )
     }
 
     if (showPrivacyDialog) {
         PrivacyConsentDialog(
             required = !hasConsentDecision,
-            accepted = privacyAccepted,
+            accepted = uiState.privacyAccepted,
             onAccept = viewModel::acceptPrivacy,
             onDecline = viewModel::declinePrivacy,
             onDismiss = viewModel::dismissPrivacyDialog
@@ -143,36 +121,13 @@ fun HomeScreen(viewModel: ElUrbanoViewModel = viewModel()) {
 }
 
 // ============================================================================
-// PANTALLA 1: Catálogo dinámico de todas las rutas
+// PANTALLA 1: Catálogo dinámico de todas las rutas (Dumb Component)
 // ============================================================================
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RouteListScreen(
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    availableZones: List<String>,
-    selectedZone: String?,
-    onSelectZone: (String?) -> Unit,
-    allRoutesCount: Int,
-    filteredRoutes: List<BusRoute>,
-    isCatalogLoading: Boolean,
-    isOnline: Boolean,
-    pendingOfflineCount: Int,
-    privacyAccepted: Boolean,
-    trustProfile: TrustProfile,
-    reportBlocked: Boolean,
-    cooldownRemainingSeconds: Int,
-    isTravelingInBus: Boolean,
-    currentDetectedRoute: BusRoute?,
-    onToggleSimulation: () -> Unit,
-    manuallyConfirmedRoute: BusRoute?,
-    onFinalizeManualConfirmation: () -> Unit,
-    userReportSuccessMessage: String?,
-    onClearSuccessMessage: () -> Unit,
-    onOpenPrivacy: () -> Unit,
-    onRouteSelected: (BusRoute) -> Unit,
-    onQuickSawRoute: (BusRoute) -> Unit,
-    onOpenReportModal: () -> Unit
+    uiState: RouteListUiState,
+    actions: RouteListActions
 ) {
     Scaffold(
         topBar = {
@@ -186,21 +141,21 @@ fun RouteListScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Catálogo Coatzacoalcos (${allRoutesCount} Rutas)",
+                            text = "Catálogo Coatzacoalcos (${uiState.allRoutesCount} Rutas)",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.Gray
                         )
                     }
                 },
                 actions = {
-                    IconButton(onClick = onOpenPrivacy) {
+                    IconButton(onClick = actions.onOpenPrivacy) {
                         Icon(Icons.Default.Lock, contentDescription = "Privacidad y consentimiento")
                     }
-                    IconButton(onClick = onToggleSimulation) {
+                    IconButton(onClick = actions.onToggleSimulation) {
                         Icon(
-                            imageVector = if (isTravelingInBus) Icons.Default.DirectionsBus else Icons.AutoMirrored.Filled.DirectionsWalk,
+                            imageVector = if (uiState.isTravelingInBus) Icons.Default.DirectionsBus else Icons.AutoMirrored.Filled.DirectionsWalk,
                             contentDescription = "Simular sensores T001",
-                            tint = if (isTravelingInBus) Color(0xFF10B981) else Color.Gray
+                            tint = if (uiState.isTravelingInBus) Color(0xFF10B981) else Color.Gray
                         )
                     }
                 },
@@ -209,18 +164,18 @@ fun RouteListScreen(
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = onOpenReportModal,
+                onClick = actions.onOpenReportModal,
                 icon = { Icon(Icons.Default.AddLocation, contentDescription = null) },
                 text = {
                     Text(
                         when {
-                            reportBlocked -> "Reportes pausados"
-                            cooldownRemainingSeconds > 0 -> "Espera ${cooldownRemainingSeconds}s"
+                            uiState.reportBlocked -> "Reportes pausados"
+                            uiState.cooldownRemainingSeconds > 0 -> "Espera ${uiState.cooldownRemainingSeconds}s"
                             else -> "Reportar camión"
                         }
                     )
                 },
-                containerColor = if (reportBlocked || cooldownRemainingSeconds > 0) Color(0xFF64748B) else MaterialTheme.colorScheme.primary,
+                containerColor = if (uiState.reportBlocked || uiState.cooldownRemainingSeconds > 0) Color(0xFF64748B) else MaterialTheme.colorScheme.primary,
                 contentColor = Color.White
             )
         }
@@ -244,16 +199,16 @@ fun RouteListScreen(
                 )
             }
 
-            if (!isOnline || pendingOfflineCount > 0) {
+            if (!uiState.isOnline || uiState.pendingOfflineCount > 0) {
                 Surface(
                     color = Color(0xFFFEF3C7),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = if (!isOnline) {
-                            "Sin conexión. Reportes pendientes en cola Room: $pendingOfflineCount"
+                        text = if (!uiState.isOnline) {
+                            "Sin conexión. Reportes pendientes en cola Room: ${uiState.pendingOfflineCount}"
                         } else {
-                            "Sincronizando $pendingOfflineCount reporte(s) en cola Room..."
+                            "Sincronizando ${uiState.pendingOfflineCount} reporte(s) en cola Room..."
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = Color(0xFF92400E),
@@ -262,21 +217,21 @@ fun RouteListScreen(
                 }
             }
 
-            userReportSuccessMessage?.let { msg ->
-                ReportFeedbackBanner(message = msg, onClick = onClearSuccessMessage)
+            uiState.feedbackMessage?.let { msg ->
+                ReportFeedbackBanner(message = msg, onClick = actions.onClearFeedbackMessage)
             }
 
-            if (privacyAccepted) {
-                TrustScoreSummary(trustProfile, reportBlocked)
+            if (uiState.privacyAccepted) {
+                TrustScoreSummary(uiState.trustProfile, uiState.reportBlocked)
             }
 
             SensorTripStatusCard(
-                isTravelingInBus = isTravelingInBus,
-                detectedRoute = currentDetectedRoute,
-                onToggleSimulation = onToggleSimulation
+                isTravelingInBus = uiState.isTravelingInBus,
+                detectedRoute = uiState.currentDetectedRoute,
+                onToggleSimulation = actions.onToggleSimulation
             )
 
-            manuallyConfirmedRoute?.let { route ->
+            uiState.manuallyConfirmedRoute?.let { route ->
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -299,7 +254,7 @@ fun RouteListScreen(
                                 color = Color(0xFF475569)
                             )
                         }
-                        TextButton(onClick = onFinalizeManualConfirmation) {
+                        TextButton(onClick = actions.onFinalizeManualConfirmation) {
                             Text("Finalizar")
                         }
                     }
@@ -307,16 +262,16 @@ fun RouteListScreen(
             }
 
             OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchQueryChange,
+                value = uiState.searchQuery,
+                onValueChange = actions.onSearchQueryChange,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 placeholder = { Text("Buscar por ruta o referencia (ej. UV Campus, Malecón...)") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onSearchQueryChange("") }) {
+                    if (uiState.searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { actions.onSearchQueryChange("") }) {
                             Icon(Icons.Default.Clear, contentDescription = "Limpiar")
                         }
                     }
@@ -329,22 +284,22 @@ fun RouteListScreen(
                 )
             )
 
-            if (availableZones.isNotEmpty()) {
+            if (uiState.availableZones.isNotEmpty()) {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     item {
                         FilterChip(
-                            selected = selectedZone == null,
-                            onClick = { onSelectZone(null) },
+                            selected = uiState.selectedZone == null,
+                            onClick = { actions.onSelectZone(null) },
                             label = { Text("Todas las zonas") }
                         )
                     }
-                    items(availableZones, key = { it }) { zone ->
+                    items(uiState.availableZones, key = { it }) { zone ->
                         FilterChip(
-                            selected = selectedZone == zone,
-                            onClick = { onSelectZone(if (selectedZone == zone) null else zone) },
+                            selected = uiState.selectedZone == zone,
+                            onClick = { actions.onSelectZone(if (uiState.selectedZone == zone) null else zone) },
                             label = { Text(zone) }
                         )
                     }
@@ -365,14 +320,14 @@ fun RouteListScreen(
                     color = Color(0xFF1E293B)
                 )
                 Text(
-                    text = "${filteredRoutes.size} de $allRoutesCount",
+                    text = "${uiState.filteredRoutes.size} de ${uiState.allRoutesCount}",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF64748B)
                 )
             }
 
             when {
-                isCatalogLoading -> {
+                uiState.isCatalogLoading -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -380,7 +335,7 @@ fun RouteListScreen(
                         CircularProgressIndicator()
                     }
                 }
-                filteredRoutes.isEmpty() -> {
+                uiState.filteredRoutes.isEmpty() -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -388,7 +343,7 @@ fun RouteListScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No se encontraron rutas para \"$searchQuery\".",
+                            text = "No se encontraron rutas para \"${uiState.searchQuery}\".",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFF64748B)
                         )
@@ -396,12 +351,12 @@ fun RouteListScreen(
                 }
                 else -> {
                     LazyColumn(contentPadding = PaddingValues(bottom = 80.dp)) {
-                        items(filteredRoutes, key = { it.routeId }) { route ->
+                        items(uiState.filteredRoutes, key = { it.routeId }) { route ->
                             RouteCardItem(
                                 route = route,
-                                reportEnabled = privacyAccepted && !reportBlocked && cooldownRemainingSeconds == 0,
-                                onClick = { onRouteSelected(route) },
-                                onReportThisRoute = { onQuickSawRoute(route) }
+                                reportEnabled = uiState.privacyAccepted && !uiState.reportBlocked && uiState.cooldownRemainingSeconds == 0,
+                                onClick = { actions.onRouteSelected(route) },
+                                onReportThisRoute = { actions.onQuickSawRoute(route) }
                             )
                         }
                     }

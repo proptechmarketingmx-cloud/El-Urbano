@@ -1,6 +1,7 @@
 package com.elurbano.app.ui.viewmodel
 
 import android.app.Application
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.elurbano.app.data.FirestoreReportRepository
@@ -9,7 +10,6 @@ import com.elurbano.app.data.ReportRepository
 import com.elurbano.app.data.ReportSendResult
 import com.elurbano.app.data.RouteCatalogLoader
 import com.elurbano.app.data.local.NetworkConnectivityMonitor
-import com.elurbano.app.data.toLiveRouteSignalState
 import com.elurbano.app.model.BusRoute
 import com.elurbano.app.model.PrivacyConsentStore
 import com.elurbano.app.model.RouteReportType
@@ -33,6 +33,39 @@ import kotlinx.coroutines.launch
 
 private const val REPORT_COOLDOWN_SECONDS = 30
 
+@Immutable
+data class RouteListUiState(
+    val searchQuery: String = "",
+    val availableZones: List<String> = emptyList(),
+    val selectedZone: String? = null,
+    val allRoutesCount: Int = 0,
+    val filteredRoutes: List<BusRoute> = emptyList(),
+    val isCatalogLoading: Boolean = false,
+    val isOnline: Boolean = true,
+    val pendingOfflineCount: Int = 0,
+    val privacyAccepted: Boolean = false,
+    val trustProfile: TrustProfile = TrustProfile(),
+    val reportBlocked: Boolean = false,
+    val cooldownRemainingSeconds: Int = 0,
+    val isTravelingInBus: Boolean = false,
+    val currentDetectedRoute: BusRoute? = null,
+    val manuallyConfirmedRoute: BusRoute? = null,
+    val feedbackMessage: String? = null
+)
+
+@Immutable
+data class RouteListActions(
+    val onSearchQueryChange: (String) -> Unit,
+    val onSelectZone: (String?) -> Unit,
+    val onToggleSimulation: () -> Unit,
+    val onFinalizeManualConfirmation: () -> Unit,
+    val onClearFeedbackMessage: () -> Unit,
+    val onOpenPrivacy: () -> Unit,
+    val onRouteSelected: (BusRoute) -> Unit,
+    val onQuickSawRoute: (BusRoute) -> Unit,
+    val onOpenReportModal: () -> Unit
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class ElUrbanoViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -43,11 +76,7 @@ class ElUrbanoViewModel(application: Application) : AndroidViewModel(application
     val reportRepository: ReportRepository = FirestoreReportRepository(application)
 
     private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
-
     private val _selectedZone = MutableStateFlow<String?>(null)
-    val selectedZone: StateFlow<String?> = _selectedZone.asStateFlow()
-
     private val _hasConsentDecision = MutableStateFlow(privacyConsentStore.hasDecision())
     val hasConsentDecision: StateFlow<Boolean> = _hasConsentDecision.asStateFlow()
 
@@ -58,8 +87,6 @@ class ElUrbanoViewModel(application: Application) : AndroidViewModel(application
     val showPrivacyDialog: StateFlow<Boolean> = _showPrivacyDialog.asStateFlow()
 
     private val _trustProfile = MutableStateFlow(trustScoreStore.load())
-    val trustProfile: StateFlow<TrustProfile> = _trustProfile.asStateFlow()
-
     private val _cooldownRemainingSeconds = MutableStateFlow(0)
     val cooldownRemainingSeconds: StateFlow<Int> = _cooldownRemainingSeconds.asStateFlow()
 
@@ -67,9 +94,7 @@ class ElUrbanoViewModel(application: Application) : AndroidViewModel(application
     val feedbackMessage: StateFlow<String?> = _feedbackMessage.asStateFlow()
 
     private val _manuallyConfirmedRoute = MutableStateFlow<BusRoute?>(null)
-    val manuallyConfirmedRoute: StateFlow<BusRoute?> = _manuallyConfirmedRoute.asStateFlow()
-
-    val isCatalogLoading: StateFlow<Boolean> = catalogLoader.isLoading
+    private val _isTravelingInBus = MutableStateFlow(false)
 
     val isOnline: StateFlow<Boolean> = connectivityMonitor.observeIsOnline()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), connectivityMonitor.isOnline())
@@ -77,7 +102,7 @@ class ElUrbanoViewModel(application: Application) : AndroidViewModel(application
     val pendingReportsCount: StateFlow<Int> = reportRepository.observePendingReportsCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    val availableZones: StateFlow<List<String>> = combine(catalogLoader.routes) { (routes) ->
+    private val availableZones: StateFlow<List<String>> = combine(catalogLoader.routes) { (routes) ->
         routes.map { it.zone }.distinct()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -114,7 +139,7 @@ class ElUrbanoViewModel(application: Application) : AndroidViewModel(application
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val filteredRoutes: StateFlow<List<BusRoute>> = combine(
+    private val filteredRoutes: Flow<List<BusRoute>> = combine(
         routes,
         _searchQuery,
         _selectedZone
@@ -123,7 +148,89 @@ class ElUrbanoViewModel(application: Application) : AndroidViewModel(application
             val matchesZone = zone == null || route.zone == zone
             matchesZone && route.matchesQuery(query)
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }
+
+    private data class FilterSlice(
+        val searchQuery: String,
+        val availableZones: List<String>,
+        val selectedZone: String?,
+        val allRoutes: List<BusRoute>,
+        val filteredRoutes: List<BusRoute>
+    )
+
+    private data class StatusSlice(
+        val isCatalogLoading: Boolean,
+        val isOnline: Boolean,
+        val pendingOfflineCount: Int,
+        val privacyAccepted: Boolean,
+        val trustProfile: TrustProfile
+    )
+
+    private data class InteractionSlice(
+        val cooldownRemainingSeconds: Int,
+        val isTravelingInBus: Boolean,
+        val manuallyConfirmedRoute: BusRoute?,
+        val feedbackMessage: String?
+    )
+
+    private val filterSliceFlow = combine(
+        _searchQuery,
+        availableZones,
+        _selectedZone,
+        routes,
+        filteredRoutes
+    ) { query, zones, selectedZone, allRoutes, filtered ->
+        FilterSlice(query, zones, selectedZone, allRoutes, filtered)
+    }
+
+    private val statusSliceFlow = combine(
+        catalogLoader.isLoading,
+        isOnline,
+        pendingReportsCount,
+        _privacyAccepted,
+        _trustProfile
+    ) { loading, online, pendingCount, accepted, profile ->
+        StatusSlice(loading, online, pendingCount, accepted, profile)
+    }
+
+    private val interactionSliceFlow = combine(
+        _cooldownRemainingSeconds,
+        _isTravelingInBus,
+        _manuallyConfirmedRoute,
+        _feedbackMessage
+    ) { cooldown, traveling, confirmedRoute, message ->
+        InteractionSlice(cooldown, traveling, confirmedRoute, message)
+    }
+
+    val routeListUiState: StateFlow<RouteListUiState> = combine(
+        filterSliceFlow,
+        statusSliceFlow,
+        interactionSliceFlow
+    ) { filterSlice, statusSlice, interactionSlice ->
+        val blocked = statusSlice.trustProfile.isTemporarilyBlocked(System.currentTimeMillis())
+        RouteListUiState(
+            searchQuery = filterSlice.searchQuery,
+            availableZones = filterSlice.availableZones,
+            selectedZone = filterSlice.selectedZone,
+            allRoutesCount = filterSlice.allRoutes.size,
+            filteredRoutes = filterSlice.filteredRoutes,
+            isCatalogLoading = statusSlice.isCatalogLoading,
+            isOnline = statusSlice.isOnline,
+            pendingOfflineCount = statusSlice.pendingOfflineCount,
+            privacyAccepted = statusSlice.privacyAccepted,
+            trustProfile = statusSlice.trustProfile,
+            reportBlocked = blocked,
+            cooldownRemainingSeconds = interactionSlice.cooldownRemainingSeconds,
+            isTravelingInBus = interactionSlice.isTravelingInBus,
+            currentDetectedRoute = if (interactionSlice.isTravelingInBus) {
+                filterSlice.allRoutes.firstOrNull()
+            } else {
+                null
+            },
+            manuallyConfirmedRoute = interactionSlice.manuallyConfirmedRoute,
+            feedbackMessage = interactionSlice.feedbackMessage
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RouteListUiState())
 
     private var cooldownJob: Job? = null
 
@@ -149,6 +256,10 @@ class ElUrbanoViewModel(application: Application) : AndroidViewModel(application
 
     fun selectZone(zone: String?) {
         _selectedZone.value = zone
+    }
+
+    fun toggleSimulation() {
+        _isTravelingInBus.value = !_isTravelingInBus.value
     }
 
     fun openPrivacyDialog() {
